@@ -27,8 +27,8 @@ const Art = (function () {
     cream: "#E6DCCB",   // свет
     cream2: "#B8AD9B",
     moon: "#8FA4B3",    // холодный лунный свет
-    red: "#E53030",
-    red2: "#8E1B1B"
+    red: "#E8101A",
+    red2: "#A00C12"
   };
 
   const DEFS =
@@ -38,7 +38,7 @@ const Art = (function () {
     '<linearGradient id="nt-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1E6D0" stop-opacity="0.55"/><stop offset="1" stop-color="#F1E6D0" stop-opacity="0"/></linearGradient>' +
     '<linearGradient id="nt-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D2A30"/><stop offset="1" stop-color="#0E1518"/></linearGradient>' +
     '<radialGradient id="nt-glow"><stop offset="0" stop-color="#F1E6D0" stop-opacity="0.5"/><stop offset="1" stop-color="#F1E6D0" stop-opacity="0"/></radialGradient>' +
-    '<radialGradient id="nt-redglow"><stop offset="0" stop-color="#E53030" stop-opacity="0.75"/><stop offset="1" stop-color="#E53030" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="nt-redglow"><stop offset="0" stop-color="#E8101A" stop-opacity="0.75"/><stop offset="1" stop-color="#E8101A" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="nt-moonglow"><stop offset="0" stop-color="#A9BCC9" stop-opacity="0.35"/><stop offset="1" stop-color="#A9BCC9" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="nt-screenglow"><stop offset="0" stop-color="#7FB2C4" stop-opacity="0.32"/><stop offset="1" stop-color="#7FB2C4" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="nt-vignette" cx="0.5" cy="0.45" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.7"/></radialGradient>' +
@@ -132,11 +132,11 @@ const Art = (function () {
         '<path d="M200 88 V91 M212 100 H209 M200 112 V109 M188 100 H191" stroke="#3A332D" stroke-width="1.4"/>' +
         '<path d="M200 100 L' + hand(356, 8, 200, 100) + '" stroke="#0C0A09" stroke-width="2.2" stroke-linecap="round"/>' +
         '<path d="M200 100 L' + hand(312, 11.5, 200, 100) + '" stroke="#0C0A09" stroke-width="1.4" stroke-linecap="round"/>' +
-        '<circle cx="200" cy="100" r="1.6" fill="#E53030"/>' +
+        '<circle cx="200" cy="100" r="1.6" fill="#E8101A"/>' +
         // Окно кабинета на 23-м этаже
         '<circle class="f blink" cx="210" cy="170" r="22" fill="url(#nt-redglow)"/>' +
-        '<rect class="f fill-ac blink" x="205" y="164" width="10" height="13" fill="#E53030"/>' +
-        '<circle class="f fill-ac blink" cx="200" cy="17" r="2.6" fill="#E53030"/><circle cx="200" cy="17" r="9" fill="url(#nt-redglow)" opacity="0.7"/>' +
+        '<rect class="f fill-ac blink" x="205" y="164" width="10" height="13" fill="#E8101A"/>' +
+        '<circle class="f fill-ac blink" cx="200" cy="17" r="2.6" fill="#E8101A"/><circle cx="200" cy="17" r="9" fill="url(#nt-redglow)" opacity="0.7"/>' +
         // Фонарь и световой конус
         '<path d="M300 300 V214 C300 206 306 202 314 202 H322" stroke="#0C0A09" stroke-width="3" fill="none"/>' +
         '<path d="M316 199 H332 L328 206 H320 Z" fill="#0C0A09"/>' +
@@ -184,9 +184,9 @@ const Art = (function () {
         '<path d="M300 232 L344 214" stroke="#E6DCCB" stroke-opacity="0.35" stroke-width="1"/>' +
         // Меловой контур
         '<path class="d chalk" d="M104 254 C98 243 81 244 80 256 C79 268 92 274 102 266 L108 270 L120 283 L128 292 L135 288 L125 275 L133 270 L176 268 L214 282 L238 291 L241 284 L219 273 L237 270 L253 267 L251 260 L228 262 L180 256 L150 252 L160 237 L171 227 L165 222 L152 234 L139 250 L114 250 Z"/>' +
-        '<path d="M120 276 C132 272 146 272 152 278" stroke="#E53030" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M120 276 C132 272 146 272 152 278" stroke="#E8101A" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round" fill="none"/>' +
         // Метка улики
-        '<path class="f" d="M332 288 L344 266 L356 288 Z" fill="#E53030"/>' +
+        '<path class="f" d="M332 288 L344 266 L356 288 Z" fill="#E8101A"/>' +
         '<text class="f marker" x="344" y="285" text-anchor="middle" fill="#0C0A09" style="fill:#0C0A09">1</text>' +
         finish(400, 300));
     },
@@ -218,7 +218,7 @@ const Art = (function () {
         '<circle cx="128" cy="80" r="5" fill="#0C0A09"/><circle cx="128" cy="80" r="2" fill="#2A3A44"/>' +
         '<path d="M96 80 C96 100 104 108 100 122" stroke="#0C0A09" stroke-width="2.5" fill="none"/>' +
         '<path d="M98 132 C94 146 100 160 96 176" stroke="#0C0A09" stroke-width="2.5" fill="none"/>' +
-        '<path class="f" d="M97 124 l-5 -4 M100 125 l5 -3 M98 126 l0 5" stroke="#E53030" stroke-width="1.4"/>' +
+        '<path class="f" d="M97 124 l-5 -4 M100 125 l5 -3 M98 126 l0 5" stroke="#E8101A" stroke-width="1.4"/>' +
         // Лента ограждения
         '<g class="f"><path d="M40 214 L366 128 L370 144 L44 230 Z" fill="#C92A2A"/>' +
         L('<text x="206" y="182" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="3" fill="#0C0A09" transform="rotate(-14.8 206 182)" style="font-family:var(--mono)">НЕ ВХОДИТЬ · НЕ ВХОДИТЬ · НЕ ВХОДИТЬ</text>') +
@@ -236,7 +236,7 @@ const Art = (function () {
         const y = 92 + i * 12;
         const indent = [0, 12, 12, 24, 12, 0, 12, 24][i];
         const red = i === 4;
-        code += '<rect x="' + (156 + indent) + '" y="' + y + '" width="' + (red ? 96 : w * (0.7 + r() * 0.2)).toFixed(0) + '" height="5" rx="1" fill="' + (red ? "#E53030" : i % 3 === 0 ? "#8FB0BE" : "#5E7A86") + '" opacity="' + (red ? 1 : 0.8) + '"/>';
+        code += '<rect x="' + (156 + indent) + '" y="' + y + '" width="' + (red ? 96 : w * (0.7 + r() * 0.2)).toFixed(0) + '" height="5" rx="1" fill="' + (red ? "#E8101A" : i % 3 === 0 ? "#8FB0BE" : "#5E7A86") + '" opacity="' + (red ? 1 : 0.8) + '"/>';
       });
       let prints = "";
       [[34, 280, "{"], [66, 272, "}"], [92, 260, "{"], [120, 252, "}"], [142, 240, "{"]].forEach((p, i) => {
@@ -251,9 +251,9 @@ const Art = (function () {
         // Монитор
         '<rect x="132" y="68" width="172" height="124" rx="6" fill="#0C0A09"/>' +
         '<rect x="142" y="78" width="152" height="104" fill="url(#nt-screen)"/>' +
-        '<rect x="142" y="78" width="152" height="10" fill="#0C0A09" opacity="0.5"/><circle cx="148" cy="83" r="1.6" fill="#E53030"/><circle cx="154" cy="83" r="1.6" fill="#5E7A86"/>' +
+        '<rect x="142" y="78" width="152" height="10" fill="#0C0A09" opacity="0.5"/><circle cx="148" cy="83" r="1.6" fill="#E8101A"/><circle cx="154" cy="83" r="1.6" fill="#5E7A86"/>' +
         code +
-        '<text class="f code-in" x="258" y="144" style="font-family:var(--mono);fill:#E53030;font-size:8px">← x = x + 1</text>' +
+        '<text class="f code-in" x="258" y="144" style="font-family:var(--mono);fill:#E8101A;font-size:8px">← x = x + 1</text>' +
         '<path d="M142 78 H294 V110 Z" fill="#FFFFFF" opacity="0.04"/>' +
         '<path d="M206 192 H230 L236 214 H200 Z" fill="#171412"/>' +
         // Клавиатура, кружка, лупа
@@ -279,8 +279,8 @@ const Art = (function () {
         // Кварталы
         '<path d="M108 238 L126 208 H176 L170 238 Z M230 238 L224 208 H274 L292 238 Z M150 208 L160 186 H190 L186 208 Z" fill="#1F1B18"/>' +
         // Путь и цель
-        '<path class="f trail ac" pathLength="1" d="M120 290 L160 250 L230 250 L262 222" stroke="#E53030" stroke-width="2" stroke-dasharray="0.03 0.025" fill="none"/>' +
-        '<ellipse cx="262" cy="222" rx="14" ry="5" fill="none" stroke="#E53030" stroke-width="1.6"/><ellipse cx="262" cy="222" rx="24" ry="8.5" fill="none" stroke="#E53030" stroke-opacity="0.35" stroke-width="1.2"/>' +
+        '<path class="f trail ac" pathLength="1" d="M120 290 L160 250 L230 250 L262 222" stroke="#E8101A" stroke-width="2" stroke-dasharray="0.03 0.025" fill="none"/>' +
+        '<ellipse cx="262" cy="222" rx="14" ry="5" fill="none" stroke="#E8101A" stroke-width="1.6"/><ellipse cx="262" cy="222" rx="24" ry="8.5" fill="none" stroke="#E8101A" stroke-opacity="0.35" stroke-width="1.2"/>' +
         // Прожектор дрона
         '<path d="M196 104 L224 104 L290 236 L234 236 Z" fill="url(#nt-cone)" opacity="0.4"/>' +
         // Дрон
@@ -294,7 +294,7 @@ const Art = (function () {
         '<path d="M190 78 H230 C236 78 238 86 236 92 L230 100 H190 L184 92 C182 86 184 78 190 78 Z" fill="#2A2521"/>' +
         '<path d="M190 78 H230 C236 78 238 82 237 86 H183 C182 82 184 78 190 78 Z" fill="#4E453D"/>' +
         '<circle cx="210" cy="104" r="6" fill="#0C0A09"/><circle cx="210" cy="104" r="2.6" fill="#33404A"/><circle cx="209" cy="103" r="0.9" fill="#E6DCCB"/>' +
-        '<circle class="f fill-ac" cx="226" cy="90" r="2.2" fill="#E53030"/><circle cx="226" cy="90" r="6" fill="url(#nt-redglow)"/>' +
+        '<circle class="f fill-ac" cx="226" cy="90" r="2.2" fill="#E8101A"/><circle cx="226" cy="90" r="6" fill="url(#nt-redglow)"/>' +
         "</g>" +
         finish(400, 300));
     }
@@ -312,7 +312,7 @@ const Art = (function () {
       extra: '<path d="M35 46 C40 36 50 33 62 36" stroke="#4E453D" stroke-width="1.2" fill="none"/><path d="M38 52 C42 42 52 38 64 42" stroke="#3A332D" stroke-width="1" fill="none"/>' +
         '<path d="M36 91 L50 112 L64 91" stroke="#4E453D" stroke-width="1.4" fill="none"/><path d="M42 94 L50 108" stroke="#3A332D" stroke-width="1"/>' +
         '<g fill="#D8CFBF"><circle cx="43" cy="86" r="1.5"/><circle cx="46.5" cy="88.6" r="1.5"/><circle cx="50" cy="89.4" r="1.5"/><circle cx="53.5" cy="88.6" r="1.5"/><circle cx="57" cy="86" r="1.5"/></g>' +
-        '<circle cx="34" cy="60" r="1.6" fill="#D8CFBF"/><rect x="70" y="100" width="6" height="6" transform="rotate(45 73 103)" fill="#E53030"/>'
+        '<circle cx="34" cy="60" r="1.6" fill="#D8CFBF"/><rect x="70" y="100" width="6" height="6" transform="rotate(45 73 103)" fill="#E8101A"/>'
     },
     // Глеб Ржевский: кепка, борода, поднятый воротник пальто, шарф
     loops: {
@@ -322,7 +322,7 @@ const Art = (function () {
       extra: '<path d="M34 64 C36 80 44 88 52 88 C60 88 65 80 67 66 C62 74 56 77 50 77 C44 77 38 72 34 64 Z" fill="url(#nt-hatch)"/>' +
         '<path d="M34 64 C36 80 44 88 52 88" stroke="#4E453D" stroke-width="1.2" fill="none"/>' +
         '<path d="M30 38 C40 34 62 33 74 38" stroke="#4E453D" stroke-width="1.2" fill="none"/>' +
-        '<path d="M38 92 C46 96 56 96 64 92 L62 100 C54 103 46 103 40 100 Z" fill="#E53030" opacity="0.85"/><path d="M44 100 V112 M50 101 V114" stroke="#8E1B1B" stroke-width="3"/>' +
+        '<path d="M38 92 C46 96 56 96 64 92 L62 100 C54 103 46 103 40 100 Z" fill="#E8101A" opacity="0.85"/><path d="M44 100 V112 M50 101 V114" stroke="#A00C12" stroke-width="3"/>' +
         '<path d="M30 92 L36 74 M70 92 L64 74" stroke="#4E453D" stroke-width="1.2"/>'
     },
     // Лиза Гром: каре с чёлкой, круглые очки, водолазка
@@ -333,7 +333,7 @@ const Art = (function () {
         '<circle cx="43" cy="55" r="6" fill="none" stroke="#D8CFBF" stroke-width="1.4"/><circle cx="58" cy="55" r="6" fill="none" stroke="#D8CFBF" stroke-width="1.4"/><path d="M49 55 H52 M37 54 L33 52" stroke="#D8CFBF" stroke-width="1.3"/>' +
         '<path d="M39 52 A5 5 0 0 1 43 49.5" stroke="#FFFFFF" stroke-width="1.2" fill="none" opacity="0.8"/>' +
         '<path d="M42 80 H58 M42 84 H58 M42 88 H58" stroke="#3A332D" stroke-width="1"/>' +
-        '<rect x="64" y="40" width="7" height="3" rx="1" transform="rotate(-25 67 41)" fill="#E53030"/>'
+        '<rect x="64" y="40" width="7" height="3" rx="1" transform="rotate(-25 67 41)" fill="#E8101A"/>'
     },
     // Лев Дорн: лысина с венчиком волос, пенсне-кругляши, усы, галстук-бабочка, кардиган
     arrays: {
@@ -342,7 +342,7 @@ const Art = (function () {
       extra: '<path d="M37 34 C42 28 58 28 63 34" stroke="#D8CFBF" stroke-opacity="0.55" stroke-width="1.6" fill="none"/>' +
         '<circle cx="43" cy="56" r="5" fill="none" stroke="#D8CFBF" stroke-width="1.3"/><circle cx="57" cy="56" r="5" fill="none" stroke="#D8CFBF" stroke-width="1.3"/><path d="M48 56 H52" stroke="#D8CFBF" stroke-width="1.2"/>' +
         '<path d="M42 68 C46 65 50 66 50 68 C50 66 54 65 58 68 C54 70 46 70 42 68 Z" fill="#4E453D"/>' +
-        '<path d="M43 90 L50 94 L43 98 Z M57 90 L50 94 L57 98 Z" fill="#E53030"/><circle cx="50" cy="94" r="1.6" fill="#8E1B1B"/>' +
+        '<path d="M43 90 L50 94 L43 98 Z M57 90 L50 94 L57 98 Z" fill="#E8101A"/><circle cx="50" cy="94" r="1.6" fill="#A00C12"/>' +
         '<path d="M34 92 L46 120 M66 92 L54 120" stroke="#3A332D" stroke-width="1.4"/><g fill="#4E453D"><circle cx="45" cy="106" r="1.2"/><circle cx="47" cy="113" r="1.2"/></g>'
     },
     // Мира Кравец: хвост, очки-гогглы на лбу, рабочая куртка на молнии
@@ -350,10 +350,10 @@ const Art = (function () {
       shape: "M6 120 C8 104 20 96 36 92 C40 91 42 88 42 83 L42 79 C36 75 33 66 33 56 C33 40 40 30 50 30 C58 30 64 34 67 40 C74 40 80 46 82 56 C84 66 80 78 76 84 C76 76 74 66 69 60 C68 68 65 76 58 79 L58 83 C58 88 60 91 64 92 C80 96 92 104 94 120 Z",
       face: "M37 52 C35 61 38 70 45 77 C41 67 41 59 43 52 Z",
       extra: '<path d="M33 44 C40 40 60 40 68 44" stroke="#0C0A09" stroke-width="4"/>' +
-        '<ellipse cx="42" cy="41" rx="6" ry="4.5" fill="#2A2521" stroke="#D8CFBF" stroke-width="1.3"/><ellipse cx="58" cy="41" rx="6" ry="4.5" fill="#8E1B1B" stroke="#D8CFBF" stroke-width="1.3"/>' +
-        '<path d="M55 39 A3 3 0 0 1 59 38" stroke="#E53030" stroke-width="1.4" fill="none"/>' +
+        '<ellipse cx="42" cy="41" rx="6" ry="4.5" fill="#2A2521" stroke="#D8CFBF" stroke-width="1.3"/><ellipse cx="58" cy="41" rx="6" ry="4.5" fill="#A00C12" stroke="#D8CFBF" stroke-width="1.3"/>' +
+        '<path d="M55 39 A3 3 0 0 1 59 38" stroke="#E8101A" stroke-width="1.4" fill="none"/>' +
         '<path d="M36 92 L44 102 L50 96 L56 102 L64 92" stroke="#4E453D" stroke-width="1.3" fill="none"/><path d="M50 96 V120" stroke="#B8AD9B" stroke-width="1.2" stroke-dasharray="2 1.5"/>' +
-        '<rect x="66" y="104" width="12" height="7" fill="#3A332D"/><path d="M68 107.5 H76" stroke="#E53030" stroke-width="1"/>'
+        '<rect x="66" y="104" width="12" height="7" fill="#3A332D"/><path d="M68 107.5 H76" stroke="#E8101A" stroke-width="1"/>'
     }
   };
 
@@ -389,14 +389,14 @@ const Art = (function () {
       '<rect x="66" y="58" width="28" height="38" fill="#0C0A09"/><rect x="69" y="61" width="22" height="35" fill="#D9C79F" opacity="0.55"/>' +
       '<path d="M69 96 L58 120 H102 L91 96 Z" fill="#F1E6D0" opacity="0.08"/>' +
       '<path d="M10 96 H150 V102 H10 Z M4 102 H156 V108 H4 Z M0 108 H160 V120 H0 Z" fill="#26221F"/><path d="M10 96 H150 M4 102 H156 M0 108 H160" stroke="#4A4239" stroke-width="0.8"/>' +
-      L('<circle cx="80" cy="36" r="6" fill="#E53030"/><text x="80" y="38.5" text-anchor="middle" font-size="7" font-weight="700" fill="#0C0A09">Я</text>') +
+      L('<circle cx="80" cy="36" r="6" fill="#E8101A"/><text x="80" y="38.5" text-anchor="middle" font-size="7" font-weight="700" fill="#0C0A09">Я</text>') +
       finish(160, 120),
     // Часовая башня: колокол в арке звонницы, часы ниже
     loops: '<rect width="160" height="120" fill="url(#nt-sky)"/>' +
       '<path d="M44 120 V40 L80 6 L116 40 V120 Z" fill="#1F1C1A"/><path d="M44 120 V40 L80 6 V120 Z" fill="#2E2A27"/>' +
       '<path d="M58 72 V48 C58 38 102 38 102 48 V72 Z" fill="#0C0A09"/>' +
       '<path d="M80 44 V48 M68 66 C68 54 72 48 80 48 C88 48 92 54 92 66 L95 69 H65 Z" fill="#4A4239"/><path d="M68 66 C68 54 72 48 80 48 V69 H65 Z" fill="#8C7E6A"/>' +
-      '<circle cx="80" cy="72" r="3" fill="#E53030"/>' +
+      '<circle cx="80" cy="72" r="3" fill="#E8101A"/>' +
       '<rect x="54" y="72" width="52" height="4" fill="#3A332D"/>' +
       '<circle cx="80" cy="96" r="13" fill="#0C0A09"/><circle cx="80" cy="96" r="10.5" fill="#E6DCCB"/><path d="M80 96 L80 88 M80 96 L86 98" stroke="#0C0A09" stroke-width="1.6" stroke-linecap="round"/>' +
       finish(160, 120),
@@ -408,7 +408,7 @@ const Art = (function () {
       '<path d="M56 120 L64 90 H96 L104 120 Z" fill="#F1E6D0" opacity="0.07"/>' +
       '<path d="M40 70 L56 120 M120 70 L104 120" stroke="#4A4239" stroke-width="2"/><path d="M34 70 V50 M126 70 V50" stroke="#2E2A27" stroke-width="3"/>' +
       '<rect x="62" y="16" width="36" height="30" rx="3" fill="#0C0A09"/><circle cx="80" cy="31" r="22" fill="url(#nt-redglow)" opacity="0.55"/>' +
-      '<path d="M68 40 V22 L80 34 L92 22 V40" stroke="#E53030" stroke-width="3.4" fill="none" stroke-linejoin="round"/>' +
+      '<path d="M68 40 V22 L80 34 L92 22 V40" stroke="#E8101A" stroke-width="3.4" fill="none" stroke-linejoin="round"/>' +
       '<path d="M80 46 V70" stroke="#2E2A27" stroke-width="3"/>' +
       finish(160, 120),
     // Архив вещдоков: стеллажи в перспективе, коробки, одна с красной биркой
@@ -422,7 +422,7 @@ const Art = (function () {
       '<g fill="#5A4E40"><rect x="12" y="32" width="16" height="12"/><rect x="30" y="35" width="13" height="9"/><rect x="46" y="33" width="16" height="11"/><rect x="12" y="60" width="20" height="10"/><rect x="38" y="58" width="14" height="12"/><rect x="16" y="85" width="18" height="11"/><rect x="40" y="84" width="20" height="12"/>' +
       '<rect x="106" y="33" width="18" height="11"/><rect x="128" y="34" width="12" height="10"/><rect x="106" y="58" width="15" height="12"/><rect x="124" y="60" width="20" height="10"/><rect x="110" y="84" width="16" height="12"/><rect x="132" y="86" width="14" height="10"/></g>' +
       '<g fill="#7A6A55"><rect x="12" y="32" width="16" height="3"/><rect x="46" y="33" width="16" height="3"/><rect x="38" y="58" width="14" height="3"/><rect x="106" y="58" width="15" height="3"/><rect x="40" y="84" width="20" height="3"/></g>' +
-      '<rect x="124" y="60" width="20" height="10" fill="#6E5F4C"/><rect x="130" y="62" width="8" height="5" fill="#E53030"/>' +
+      '<rect x="124" y="60" width="20" height="10" fill="#6E5F4C"/><rect x="130" y="62" width="8" height="5" fill="#E8101A"/>' +
       '<path d="M70 110 L74 40 M90 110 L86 40 M71 96 H89 M72 80 H88 M73 64 H87 M74 50 H86" stroke="#3A332D" stroke-width="2"/>' +
       finish(160, 120),
     // Мастерская роботов: манипулятор над верстаком, искры сварки
@@ -434,7 +434,7 @@ const Art = (function () {
       '<path d="M37 30 L56 58 L92 48" stroke="#4E453D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(-1.5 -2)"/>' +
       '<circle cx="56" cy="58" r="6" fill="#2A2521"/><circle cx="56" cy="58" r="2" fill="#B8AD9B"/>' +
       '<path d="M92 48 L102 62 M92 48 L106 54" stroke="#0C0A09" stroke-width="4" stroke-linecap="round"/>' +
-      '<g stroke="#E53030" stroke-width="1.3" stroke-linecap="round"><path d="M104 64 L112 58 M105 66 L114 68 M103 67 L106 76 M102 65 L96 72"/></g>' +
+      '<g stroke="#E8101A" stroke-width="1.3" stroke-linecap="round"><path d="M104 64 L112 58 M105 66 L114 68 M103 67 L106 76 M102 65 L96 72"/></g>' +
       '<circle cx="104" cy="64" r="2.4" fill="#F1E6D0"/>' +
       '<rect x="92" y="70" width="34" height="22" rx="4" fill="#2A2521"/><rect x="92" y="70" width="34" height="5" rx="2" fill="#4E453D"/>' +
       '<circle cx="102" cy="82" r="3" fill="#8FB0BE"/><circle cx="116" cy="82" r="3" fill="#2A3A44"/>' +
