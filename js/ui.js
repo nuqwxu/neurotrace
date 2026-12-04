@@ -178,9 +178,7 @@
       '<div class="hero-text">' +
       '<p class="eyebrow">Adaptive learning · алгоритмы · IT FEST 2026</p>' +
       heading('Every mistake<br><span class="grad">tells a story.</span>', "hero-title") +
-      '<p class="lead">NEUROTRACE превращает ошибки в данные о твоём алгоритмическом мышлении: ' +
-      "находит закономерности в ответах, показывает, на каком шаге свернуло рассуждение, " +
-      "и подбирает задания по слабым местам.</p>" +
+      '<p class="lead">Раскрой дело, читая код. Каждая ошибка — ложный след, и NEUROTRACE покажет, где именно свернуло рассуждение.</p>' +
       '<div class="cta-row">' +
       (active
         ? '<button type="button" class="btn btn-primary" data-action="resume" data-focus="resume">Продолжить дело № ' + profile.casesOpened + "</button>" +
@@ -192,15 +190,12 @@
       "</div>" +
       '<div class="hero-visual">' + mapCard(hasProfile ? "Твоя карта знаний" : "Карта знаний — пока пустая") + "</div>" +
       "</div>" +
-      '<section class="card story-teaser" aria-label="Сюжет"><span class="card-kicker">СЮЖЕТ · ДЕЛО ВОРОНОВА</span>' +
-      '<p class="story-text">' + esc(Story.INTRO[0]) + "</p>" +
-      '<p class="story-text muted">' + esc(Story.INTRO[1]) + "</p></section>" +
-      '<section class="mechanics" aria-label="Механики">' +
+      '<section class="mechanics reveal-group" aria-label="Механики">' +
       mechanics.map((m, i) =>
-        '<article class="card mech"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] +
+        '<article class="card mech reveal" style="--i:' + i + '"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] +
         "</h2><p>" + m[1] + "</p></article>").join("") +
       "</section>" +
-      '<section class="card flow" aria-label="Как проходит расследование"><ol class="flow-list">' +
+      '<section class="card flow reveal" aria-label="Как проходит расследование"><ol class="flow-list">' +
       STAGES.map((s, i) => '<li><span class="flow-n">' + (i + 1) + "</span><b>" + s[0] + "</b><span>" + s[1] + "</span></li>").join("") +
       "</ol></section>" +
       '<p class="honesty">NEUROTRACE анализирует только наблюдаемое: выбранные варианты, время ответа, смены выбора и подсказки. ' +
@@ -209,26 +204,40 @@
     );
   }
 
+  // CASE OPENED: сюжет сценами, каждая появляется при прокрутке; красная нить растёт вниз
   function briefingView() {
+    const scenes = Story.SCENES.map((sc, i) => {
+      let body = "";
+      if (sc.kind === "time") {
+        body = heading('<span class="sc-time">' + esc(sc.big) + "</span>", "sc-title") +
+          '<p class="sc-small">' + esc(sc.small) + "</p>" +
+          '<p class="sc-case">Дело № ' + profile.casesOpened + "</p>" +
+          '<button type="button" class="scroll-hint" data-action="story-next" aria-label="Дальше по сюжету"><span>листай вниз</span><i aria-hidden="true">↓</i></button>';
+      } else if (sc.kind === "line") {
+        body = '<p class="sc-line">' + esc(sc.text) + "</p>" + (sc.sub ? '<p class="sc-sub">' + esc(sc.sub) + "</p>" : "");
+      } else if (sc.kind === "accent") {
+        body = '<p class="sc-line sc-accent">' + esc(sc.text) + "</p>";
+      } else if (sc.kind === "suspects") {
+        body = '<p class="sc-sub sc-lead">' + esc(sc.text) + "</p>" +
+          '<ul class="suspects">' + TOPICS.map((t, k) => {
+            const loc = LOCATIONS[t.id];
+            return '<li class="suspect" style="--i:' + k + '"><span class="sp-icon" aria-hidden="true">' + loc.icon + "</span>" +
+              '<b class="sp-name">' + esc(loc.suspect) + '</b><span class="sp-role">' + esc(loc.role) + "</span>" +
+              '<span class="sp-topic">' + esc(t.name) + "</span></li>";
+          }).join("") + "</ul>";
+      } else if (sc.kind === "task") {
+        body = '<p class="sc-sub sc-lead">Как идёт расследование</p>' +
+          '<ol class="sc-steps">' + sc.steps.map((x, k) => '<li style="--i:' + k + '">' + esc(x) + "</li>").join("") + "</ol>" +
+          '<div class="actions sc-go"><button type="button" class="btn btn-primary" data-action="begin" data-focus="begin">Выехать на место →</button></div>' +
+          '<p class="micro">Клавиши 1–4 — выбор, Enter — ответ. Подсказки — только по кнопке.</p>';
+      }
+      return '<div class="scene-block sc-' + sc.kind + '" data-scene="' + i + '">' + body + "</div>";
+    }).join("");
     return (
-      '<section class="screen briefing">' +
-      stageTag(0) +
-      heading("Дело № " + profile.casesOpened + ": убийство профессора Воронова") +
-      '<div class="card brief-card scan">' +
-      Story.INTRO.map((t) => '<p class="story-text">' + esc(t) + "</p>").join("") +
-      "</div>" +
-      cityStrip(engine.getState()) +
-      '<div class="card">' +
-      '<h2 class="card-title">Правила расследования</h2>' +
-      '<ul class="brief-list">' +
-      "<li><b>5 тем — 5 подозреваемых</b>: переменные, циклы, условия, массивы, функции. По каждой теме — две улики-задачи.</li>" +
-      "<li><b>Выезд на место</b> — после двух улик темы ты сам пишешь программу, а дрон выполняет её на поле. Это обязательно: дальше — только после успешного запуска.</li>" +
-      "<li><b>Без подсказок о правильности</b> — ответы на улики откроются после анализа раунда.</li>" +
-      "<li><b>Подсказка</b> скрыта — открывается только по кнопке и учитывается в профиле.</li>" +
-      "<li><b>Ошибки не провал</b> — по ним будет разбор и повторное расследование.</li>" +
-      "</ul></div>" +
-      '<div class="actions"><button type="button" class="btn btn-primary" data-action="begin" data-focus="begin">Выехать на место происшествия</button></div>' +
-      '<p class="micro">Управление: клавиши 1–4 — выбор, Enter — зафиксировать ответ.</p>' +
+      '<section class="screen briefing story-scroll">' +
+      '<span class="thread" aria-hidden="true"><span class="thread-fill"></span></span>' +
+      '<button type="button" class="skip-story" data-action="story-skip">Пропустить сюжет ↓</button>' +
+      scenes +
       "</section>"
     );
   }
@@ -446,9 +455,12 @@
       '<section class="screen closed">' +
       stageTag(5) +
       '<div class="closed-hero">' +
-      '<div class="closed-badge" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64"><path d="M18 33l9 9 19-20" fill="none" stroke="#8DB38B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
       heading("Дело № " + profile.casesOpened + " закрыто", "closed-title") +
-      '<p class="lead">' + esc(Story.finale(st, BANK)) + "</p>" +
+      '<ol class="final-clues">' + Story.FINAL_CLUES.map((c, i) => '<li style="--i:' + i + '">' + esc(c) + "</li>").join("") + "</ol>" +
+      '<p class="killer" style="--i:' + Story.FINAL_CLUES.length + '"><span class="killer-label">Убийца</span>' +
+      '<span class="killer-name">' + esc(Story.KILLER) + '</span><span class="stamp" aria-hidden="true">виновна</span></p>' +
+      '<p class="final-motive" style="--i:' + (Story.FINAL_CLUES.length + 1) + '">' + esc(Story.MOTIVE) + " " + esc(Story.finaleSummary(st)) + "</p>" +
+      '<p class="sr-only">' + esc(Story.finale(st, BANK)) + "</p>" +
       "</div>" +
       cityStrip(st) +
       '<div class="grid-2">' +
@@ -576,15 +588,17 @@
     renderChrome();
 
     const key = screenKey(st);
+    const scr = $("#screen .screen");
     if (key !== lastKey) {
       lastKey = key;
-      const scr = $("#screen .screen");
       if (scr) scr.classList.add("is-entering");
+      setupReveal();
       const h = $("#screen-title");
       if (h) h.focus({ preventScroll: true });
       window.scrollTo(0, 0);
       onEnter(st);
     } else {
+      if (scr) scr.classList.add("reveal-done"); // перерисовка того же экрана — без повторной анимации
       if (keep) {
         const el = document.querySelector('[data-focus="' + keep + '"]');
         if (el && !el.disabled) el.focus({ preventScroll: true });
@@ -593,6 +607,54 @@
       if (view === "case" && st.phase === "analysis" && !scanned[st.caseNumber + ":" + st.lastRound.number]) {
         runScan(st.caseNumber + ":" + st.lastRound.number);
       }
+    }
+  }
+
+  // ───────── Анимации появления ─────────
+
+  let revealObserver = null;
+  let onStoryScroll = null;
+
+  function setupReveal() {
+    if (revealObserver) { revealObserver.disconnect(); revealObserver = null; }
+    if (onStoryScroll) { window.removeEventListener("scroll", onStoryScroll); window.removeEventListener("resize", onStoryScroll); onStoryScroll = null; }
+    const items = document.querySelectorAll("#screen .reveal, #screen .scene-block");
+    if (!items.length) return;
+    if (reduceMotion() || !("IntersectionObserver" in window)) {
+      items.forEach((el) => el.classList.add("is-in"));
+    } else {
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add("is-in");
+            revealObserver.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.25, rootMargin: "0px 0px -8% 0px" });
+      items.forEach((el) => revealObserver.observe(el));
+    }
+    // Красная нить сюжета растёт по мере прокрутки
+    const story = $("#screen .story-scroll");
+    if (story) {
+      onStoryScroll = () => {
+        const r = story.getBoundingClientRect();
+        const total = r.height - window.innerHeight * 0.5;
+        const p = Math.min(1, Math.max(0, (window.innerHeight * 0.5 - r.top) / Math.max(1, total)));
+        story.style.setProperty("--p", p.toFixed(3));
+      };
+      window.addEventListener("scroll", onStoryScroll, { passive: true });
+      window.addEventListener("resize", onStoryScroll);
+      onStoryScroll();
+    }
+  }
+
+  function scrollToScene(el, focusSel) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+    el.classList.add("is-in");
+    if (focusSel) {
+      const f = el.querySelector(focusSel);
+      if (f) setTimeout(() => f.focus({ preventScroll: true }), reduceMotion() ? 0 : 500);
     }
   }
 
@@ -722,6 +784,12 @@
       case "resume": act(() => { view = "case"; }); break;
       case "new-case": openNewCase(); break;
       case "begin": act(() => { briefing = false; }); break;
+      case "story-next": scrollToScene(document.querySelector('.scene-block[data-scene="1"]')); break;
+      case "story-skip": {
+        document.querySelectorAll(".scene-block").forEach((el) => el.classList.add("is-in"));
+        scrollToScene(document.querySelector(".scene-block.sc-task"), '[data-action="begin"]');
+        break;
+      }
       case "select": {
         const i = Number(btn.getAttribute("data-index"));
         act(() => engine.select(i), { guard: false, focus: "opt-" + i });
