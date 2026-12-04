@@ -6,7 +6,7 @@
   "use strict";
 
   // SHA коммита сборки (короткий). Обновляется при выпуске.
-  const VERSION = "dev";
+  const VERSION = "991a47d";
 
   const trainer = createTrainer(QUESTIONS);
   const TOPICS = QUESTIONS.reduce((acc, q) => {
