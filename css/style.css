@@ -722,6 +722,23 @@ code { font-family: var(--mono); }
 .km-pct { fill: var(--text); font: 700 14px var(--mono); }
 .km-unseen .km-pct { fill: #8C877C; }
 .km-label { fill: #D7D1C4; font: 600 13px var(--font); }
+.km-status { fill: #8F897D; font: 500 10px var(--mono); letter-spacing: 0.04em; }
+.km-weak .km-status { fill: var(--accent-text); }
+.km-mastered .km-status { fill: #8DB38B; }
+.km-code { fill: #A8A296; font: 700 11px var(--mono); letter-spacing: 0.08em; }
+.km-node[data-tip] { cursor: help; outline: none; }
+.km-node[data-tip]:hover circle:nth-of-type(3), .km-node[data-tip]:focus-visible circle:nth-of-type(3) { stroke: #4A4F5A; }
+.km-node[data-tip]:focus-visible .km-label { text-decoration: underline; }
+/* Подсказка темы на карте */
+.km-tip {
+  position: fixed; z-index: 90; max-width: 260px; padding: 10px 12px; pointer-events: none;
+  background: #1C1916; border: 1px solid #3A332B; border-radius: 8px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  color: var(--text); font-size: 0.85rem; line-height: 1.45;
+  opacity: 0; transform: translateY(4px); transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.km-tip.is-on { opacity: 1; transform: none; }
+.km-tip b { display: block; font-size: 0.9rem; }
+.km-tip .kt-status { display: block; margin: 2px 0 6px; font: 600 0.68rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .km-legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8rem; color: var(--muted); }
 .km-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 
@@ -1155,15 +1172,19 @@ html, body { overflow-x: clip; }
 /* Карта знаний и механики на доске */
 .b-map { grid-column: 1 / -1; padding: 0; }
 .b-map .map-card { background: transparent; border: 0; box-shadow: none; }
-.b-mechs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 8px; }
-.b-mech .mech-num { color: #6E1A1B; font: 700 0.7rem var(--mono); }
-.b-mech .mech-title { color: #1A1714; margin: 2px 0 4px; font-size: 0.75rem; }
-.b-mech p { color: #2A2520; font-size: 0.85rem; margin: 0; line-height: 24px; }
-.b-honesty { grid-column: 1 / -1; padding: 14px 16px; margin: 6px 0 0; font: 0.85rem/1.6 var(--mono); color: #BDB6A8; }
+/* Механики — одна тёмная полоса, без наклона */
+.b-mechs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; margin-top: 6px; padding: 18px 20px; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4); }
+.b-mechs:hover { transform: none; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4); }
+.b-mech { min-width: 0; }
+.b-mech .mech-num { color: var(--accent-text); font: 700 0.7rem var(--mono); }
+.b-mech .mech-title { color: var(--text); margin: 2px 0 4px; font-size: 0.75rem; letter-spacing: 0.06em; }
+.b-mech p { color: var(--muted); font-size: 0.85rem; margin: 0; line-height: 1.45; }
+.b-honesty { grid-column: 1 / -1; padding: 4px 0 0; margin: 0; font: 0.8rem/1.6 var(--mono); color: #8F897D; background: none; border: 0; box-shadow: none; text-align: center; }
+.b-honesty:hover { transform: none; box-shadow: none; }
 
 /* Телефон: только главное, остальные улики скрыты */
-.b-door, .b-clip { display: none; }
-.b-tower, .b-n2352, .b-code, .b-nwho { max-width: 100%; }
+.b-door { display: none; }
+.b-tower, .b-n2352 { max-width: 100%; }
 
 @media (min-width: 760px) {
   .board-grid { grid-template-columns: repeat(12, 1fr); gap: 26px 22px; }
@@ -1171,20 +1192,15 @@ html, body { overflow-x: clip; }
   .b-tower { grid-column: 8 / 11; grid-row: 1; margin-top: 10px; }
   .b-n2352 { grid-column: 11 / 13; grid-row: 1; margin-top: 40px; }
   .b-map { grid-column: 8 / 13; grid-row: 2 / 4; }
-  .b-door { display: block; grid-column: 4 / 7; grid-row: 3; margin-top: 10px; }
-  .b-clip { display: grid; grid-column: 1 / 4; grid-row: 3; margin-top: 26px; }
-  .b-sus { grid-column: 1 / 8; grid-row: 4; }
-  .b-code { grid-column: 8 / 11; grid-row: 4; margin-top: 18px; }
-  .b-nwho { grid-column: 11 / 13; grid-row: 4; margin-top: 30px; }
-  .b-mechs { grid-column: 1 / 13; grid-row: 5; grid-template-columns: repeat(5, 1fr); }
-  .b-honesty { grid-column: 3 / 11; grid-row: 6; }
+  .b-door { display: block; grid-column: 1 / 4; grid-row: 3; margin-top: 10px; }
+  .b-sus { grid-column: 4 / 8; grid-row: 3; margin-top: 10px; }
+  .b-mechs { grid-column: 1 / 13; grid-row: 4; grid-template-columns: repeat(5, 1fr); }
+  .b-honesty { grid-column: 2 / 12; grid-row: 5; }
 }
 @media (max-width: 759px) {
   .b-hero, .b-map, .b-sus, .b-mechs, .b-honesty { grid-column: 1 / -1; }
   .folder { padding: 36px 18px 20px; }
   .hero-stamp { display: none; }
-  .b-code { grid-column: 1; }
-  .b-nwho { grid-column: 2; }
 }
 
 /* ───────── Меньше движения ───────── */
@@ -1717,3 +1733,12 @@ code, pre, .code-input, .vz-code, .index-card pre { font-variant-ligatures: none
 .ds-pocket { position: absolute; left: 10%; right: 10%; bottom: 8%; height: 34%; background: #5C4A32; clip-path: polygon(0 18%, 50% 0, 100% 18%, 100% 100%, 0 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08); }
 body.has-dossier { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .dossier { display: none; } }
+
+
+/* ═════════ «Возобновить расследование»: номер дела и прогресс ═════════ */
+.btn-resume { background: #C62828; display: inline-grid; gap: 4px; justify-items: start; text-align: left; padding: 12px 22px 14px; }
+.btn-resume .rs-main { text-transform: uppercase; letter-spacing: 0.06em; font-size: 1rem; }
+.btn-resume .rs-sub { font: 600 0.78rem var(--mono); opacity: 0.9; }
+.btn-resume .rs-bar { width: 100%; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.3); overflow: hidden; }
+.btn-resume .rs-bar i { display: block; height: 100%; background: #F3EEE4; border-radius: 2px; }
+.btn-resume:hover:not(:disabled) { background: #D02C2C; }

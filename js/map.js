@@ -13,7 +13,7 @@ const KnowledgeMap = (function () {
     arrays: [332, 228]
   };
   const COLORS = { unseen: "#5C5F68", weak: "#F05A5A", learning: "#7FA3B8", mastered: "#8DB38B" };
-  const STATUS_TEXT = { unseen: "не исследована", weak: "слабое место", learning: "в процессе", mastered: "освоена" };
+  const STATUS_TEXT = { unseen: "не исследовано", weak: "слабое место", learning: "в процессе", mastered: "освоена" };
   const R = 30;
   const C = 2 * Math.PI * R;
 
@@ -24,6 +24,8 @@ const KnowledgeMap = (function () {
   function render(list, links, opts) {
     opts = opts || {};
     const highlight = opts.highlight || [];
+    const desc = opts.desc || {};
+    const short = opts.short || {};
     const by = {};
     list.forEach((t) => { by[t.topic] = t; });
 
@@ -40,18 +42,21 @@ const KnowledgeMap = (function () {
       const dash = (C * t.mastery) / 100;
       const hl = highlight.indexOf(t.topic) !== -1;
       return (
-        '<g class="km-node km-' + t.status + (hl ? " is-highlight" : "") + '" transform="translate(' + p[0] + " " + p[1] + ')">' +
+        '<g class="km-node km-' + t.status + (hl ? " is-highlight" : "") + '" transform="translate(' + p[0] + " " + p[1] + ')"' +
+        (desc[t.topic] ? ' tabindex="0" data-tip-title="' + esc(t.name) + '" data-tip-status="' + esc(STATUS_TEXT[t.status] + (t.status === "unseen" ? "" : " · " + t.mastery + "%")) + '" data-tip="' + esc(desc[t.topic]) + '"' : "") + ">" +
+        '<circle class="km-hit" r="' + (R + 14) + '" fill="transparent"/>' +
         '<circle class="km-glow" r="' + (R + 12) + '" fill="' + color + '"/>' +
         '<circle r="' + R + '" fill="#15171D" stroke="#2B2F38" stroke-width="6"/>' +
         '<circle class="km-ring" r="' + R + '" fill="none" stroke="' + color + '" stroke-width="6" stroke-linecap="round"' +
         ' stroke-dasharray="' + dash.toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90)"/>' +
-        '<text class="km-pct" y="5" text-anchor="middle">' + (t.status === "unseen" ? "—" : t.mastery + "%") + "</text>" +
-        '<text class="km-label" y="' + (R + 22) + '" text-anchor="middle">' + esc(t.name) + "</text>" +
+        (t.status === "unseen" ? '<text class="km-code" y="4" text-anchor="middle">' + esc(short[t.topic] || "?") + "</text>" : '<text class="km-pct" y="5" text-anchor="middle">' + t.mastery + "%</text>") +
+        '<text class="km-label" y="' + (R + 20) + '" text-anchor="middle">' + esc(t.name) + "</text>" +
+        '<text class="km-status" y="' + (R + 34) + '" text-anchor="middle">' + STATUS_TEXT[t.status] + "</text>" +
         "</g>"
       );
     }).join("");
 
-    const summary = list.map((t) => t.name + ": " + (t.status === "unseen" ? "не исследована" : t.mastery + "%, " + STATUS_TEXT[t.status])).join("; ");
+    const summary = list.map((t) => t.name + ": " + (t.status === "unseen" ? "не исследовано" : t.mastery + "%, " + STATUS_TEXT[t.status])).join("; ");
 
     return (
       '<svg class="km" viewBox="0 0 410 300" role="img" aria-label="Карта знаний. ' + esc(summary) + '">' +

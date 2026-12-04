@@ -94,6 +94,31 @@
     return st.phase === "question" || st.phase === "operation" || st.phase === "analysis" || st.phase === "autopsy";
   }
 
+  const TOPIC_DESC = {}, TOPIC_SHORT = {};
+  TOPICS.forEach((t) => { TOPIC_DESC[t.id] = t.desc; TOPIC_SHORT[t.id] = t.short; });
+
+  // Где остановилось расследование: подпись и доля пройденного раунда
+  function caseProgress(st) {
+    if (briefing) return { text: "вступление", pct: 0 };
+    if (st.phase === "question" || st.phase === "operation") {
+      const r = st.round;
+      const step = st.phase === "operation" ? "выезд дрона" : "улика " + (r.qIndex + 1) + " из " + r.qTotal;
+      return { text: (r.type === "evidence" ? "сбор улик" : "повтор № " + r.number) + " · " + step, pct: Math.round((r.index / r.total) * 100) };
+    }
+    if (st.phase === "analysis") return { text: "анализ результатов", pct: 100 };
+    if (st.phase === "autopsy") return { text: "разбор ошибок · " + (st.autopsy.index + 1) + " из " + st.autopsy.total, pct: Math.round((st.autopsy.index / st.autopsy.total) * 100) };
+    return { text: "", pct: 0 };
+  }
+
+  function resumeButton(st, focus) {
+    const p = caseProgress(st);
+    return '<button type="button" class="btn btn-primary btn-resume" data-action="resume" data-focus="' + focus + '">' +
+      '<span class="rs-main">Возобновить расследование</span>' +
+      '<span class="rs-sub">Дело № ' + profile.casesOpened + (p.text ? " · " + esc(p.text) : "") + "</span>" +
+      '<span class="rs-bar" aria-hidden="true"><i style="width:' + p.pct + '%"></i></span>' +
+      "</button>";
+  }
+
   function topicMastery() {
     return Analyzer.mastery(profile.attempts, BANK);
   }
@@ -103,7 +128,7 @@
       '<section class="card map-card" aria-label="' + esc(title || "Карта знаний") + '">' +
       '<div class="card-head"><h2 class="card-title">' + esc(title || "Карта знаний") + "</h2>" +
       '<span class="card-kicker">NEURAL PROFILE</span></div>' +
-      KnowledgeMap.render(topicMastery(), TOPIC_LINKS, opts) +
+      KnowledgeMap.render(topicMastery(), TOPIC_LINKS, Object.assign({ desc: TOPIC_DESC, short: TOPIC_SHORT }, opts)) +
       KnowledgeMap.legend() +
       "</section>"
     );
@@ -173,8 +198,7 @@
 
   const pin = (name) => '<span class="pin" data-pin="' + name + '" aria-hidden="true"></span>';
   // Нити между булавками: рисуются по реальным координатам после раскладки
-  const BOARD_LINKS = [["hero", "tower"], ["tower", "n2352"], ["n2352", "map"], ["tower", "door"], ["door", "clip"],
-    ["clip", "sus"], ["door", "sus"], ["sus", "code"], ["code", "nwho"], ["nwho", "map"]];
+  const BOARD_LINKS = [["hero", "tower"], ["tower", "n2352"], ["n2352", "map"], ["hero", "door"], ["door", "sus"]];
 
   function boardItem(cls, r, i, pinName, inner, label) {
     return '<div class="b-item ' + cls + '" style="--r:' + r + "deg;--i:" + i + '"' + (label ? "" : ' aria-hidden="true"') + ">" +
@@ -191,7 +215,6 @@
       ["SMART INVESTIGATION", "повтор только ошибок"],
       ["MASTERY TRACKER", "освоение между сессиями"]
     ];
-    const rot = [-2, 1.5, -1, 2, -1.5];
     return (
       '<section class="screen home board">' +
       '<svg class="threads" aria-hidden="true"></svg>' +
@@ -204,7 +227,7 @@
       '<p class="lead">Раскрой дело, читая код. Каждая ошибка — ложный след.</p>' +
       '<div class="cta-row">' +
       (active
-        ? '<button type="button" class="btn btn-primary" data-action="resume" data-focus="resume">Продолжить дело № ' + profile.casesOpened + "</button>" +
+        ? resumeButton(st, "resume") +
           '<button type="button" class="btn btn-ghost" data-action="new-case" data-focus="new-case">Новое дело</button>'
         : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">Открыть дело</button>') +
       (hasProfile ? '<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="hero-profile">Нейропрофиль</button>' : "") +
@@ -213,25 +236,20 @@
       '<span class="stamp hero-stamp" aria-hidden="true">секретно</span>' +
       "</div>" +
       // Улики на доске
-      boardItem("b-tower polaroid", 4, 1, "tower", '<div class="photo">' + Art.scene("time") + '</div><span class="caption">башня «Нейрон»</span>') +
-      boardItem("b-n2352 sticky", -5, 2, "n2352", '<span class="hand">23:52<br>кто был<br>в башне?</span>') +
-      '<div class="b-item b-map paper" style="--r:1.5deg;--i:3">' + pin("map") +
-      mapCard(hasProfile ? "Твоя карта знаний" : "Карта знаний — пока пустая") + "</div>" +
-      boardItem("b-door polaroid", -3, 4, "door", '<div class="photo">' + Art.scene("line1") + '</div><span class="caption">заперто изнутри</span>') +
-      boardItem("b-clip clipping", 2, 5, "clip",
-        '<span class="news-name">ВЕСТНИК НЕЙРОПОЛИСА</span><b class="news-head">Тайна башни «Нейрон»</b>' +
-        '<span class="news-lines"><i></i><i></i><i></i><i></i></span>') +
-      boardItem("b-sus paper", -1, 6, "sus",
+      boardItem("b-tower polaroid", 2.5, 1, "tower", '<div class="photo">' + Art.scene("time") + '</div><span class="caption">башня «Нейрон»</span>') +
+      boardItem("b-n2352 sticky", -3, 2, "n2352", '<span class="hand">23:52<br>кто был<br>в башне?</span>') +
+      '<div class="b-item b-map paper" style="--r:0deg;--i:3">' + pin("map") +
+      mapCard(hasProfile ? "Твоя карта знаний" : "Карта знаний · 5 тем для расследования") + "</div>" +
+      boardItem("b-door polaroid", -2, 4, "door", '<div class="photo">' + Art.scene("line1") + '</div><span class="caption">заперто изнутри</span>') +
+      boardItem("b-sus paper", 0, 6, "sus",
         '<span class="sus-title">Подозреваемые</span><span class="sus-row">' +
         TOPICS.map((t) => '<span class="sus-one">' + Art.portrait(t.id) + "<b>?</b></span>").join("") + "</span>") +
-      boardItem("b-code index-card", 3, 7, "code", '<pre>x = 3\nx = x + 2\n<span class="strike">x == 6</span>  ← ложный след</pre>') +
-      boardItem("b-nwho sticky", 4, 8, "nwho", '<span class="hand">кто запер<br>дверь?</span>') +
-      '<section class="b-mechs" aria-label="Механики">' +
+      // Механики — одна спокойная полоса без наклона и булавок
+      '<section class="b-item b-mechs paper" style="--i:7" aria-label="Механики">' +
       mechanics.map((m, i) =>
-        '<article class="b-item b-mech index-card" style="--r:' + rot[i] + "deg;--i:" + (9 + i) + '">' + pin("m" + i) +
-        '<span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] + "</h2><p>" + m[1] + "</p></article>").join("") +
+        '<article class="b-mech"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] + "</h2><p>" + m[1] + "</p></article>").join("") +
       "</section>" +
-      '<p class="b-item b-honesty typed" style="--r:-0.5deg;--i:14">' + pin("hon") +
+      '<p class="b-item b-honesty typed" style="--i:8">' +
       "Анализируются только наблюдаемые ответы. Правильность проверяет код по проверенной базе задач.</p>" +
       "</div>" +
       "</section>"
@@ -624,8 +642,7 @@
         : '<p class="empty">Пока нет данных — открой первое дело.</p>') +
       "</section>" +
       '<div class="actions">' +
-      '<button type="button" class="btn btn-primary" data-action="' + (active ? "resume" : "new-case") + '" data-focus="pf-go">' +
-      (active ? "Продолжить дело" : "Открыть дело") + "</button>" +
+      (active ? resumeButton(st, "pf-go") : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="pf-go">Открыть дело</button>') +
       (all.length ? '<button type="button" class="btn btn-danger" data-action="reset-profile" data-focus="reset">Сбросить профиль</button>' : "") +
       "</div>" +
       '<p class="honesty">Данные хранятся только в этом браузере (LocalStorage) и никуда не отправляются.</p>' +
@@ -704,6 +721,8 @@
   }
 
   function paint(focusId) {
+    const tip = document.querySelector(".km-tip");
+    if (tip) tip.classList.remove("is-on");
     const st = engine.getState();
     const active = document.activeElement;
     const keep = focusId || (active && active.getAttribute && active.getAttribute("data-focus"));
@@ -1009,6 +1028,33 @@
       feedback = null;
     });
   }
+
+  // Подсказка темы на карте знаний: наведение, фокус с клавиатуры или касание
+  let kmTip = null;
+  function showTopicTip(node) {
+    if (!kmTip) {
+      kmTip = document.createElement("div");
+      kmTip.className = "km-tip";
+      kmTip.setAttribute("role", "tooltip");
+      document.body.appendChild(kmTip);
+    }
+    kmTip.innerHTML = "<b>" + esc(node.getAttribute("data-tip-title")) + '</b><span class="kt-status">' +
+      esc(node.getAttribute("data-tip-status")) + "</span>" + esc(node.getAttribute("data-tip"));
+    const r = node.getBoundingClientRect();
+    const w = kmTip.offsetWidth, h = kmTip.offsetHeight;
+    const x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    const y = r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8;
+    kmTip.style.left = x + "px";
+    kmTip.style.top = y + "px";
+    kmTip.classList.add("is-on");
+  }
+  function hideTopicTip() { if (kmTip) kmTip.classList.remove("is-on"); }
+  const tipNode = (e) => e.target.closest && e.target.closest(".km-node[data-tip]");
+  document.addEventListener("pointerover", (e) => { const n = tipNode(e); if (n) showTopicTip(n); });
+  document.addEventListener("pointerout", (e) => { const n = tipNode(e); if (n && !n.contains(e.relatedTarget)) hideTopicTip(); });
+  document.addEventListener("focusin", (e) => { const n = tipNode(e); if (n) showTopicTip(n); else hideTopicTip(); });
+  document.addEventListener("focusout", (e) => { if (tipNode(e)) hideTopicTip(); });
+  window.addEventListener("scroll", hideTopicTip, { passive: true });
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
