@@ -60,7 +60,7 @@ const KnowledgeMap = (function () {
 
     return (
       L('<svg class="km" viewBox="0 0 410 300" role="img" aria-label="Карта знаний. ') + esc(summary) + '">' +
-      '<defs><linearGradient id="kmEdge" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#C9A86A"/><stop offset="1" stop-color="#7FA3B8"/></linearGradient></defs>' +
+      '<defs><linearGradient id="kmEdge" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#E8101A"/><stop offset="1" stop-color="#7FA3B8"/></linearGradient></defs>' +
       edges + nodes + "</svg>"
     );
   }
