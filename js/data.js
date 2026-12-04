@@ -157,6 +157,8 @@ const MISCONCEPTIONS = {
 // Сбор улик: сначала три вопроса из первого задания (в исходном порядке), затем ещё 6.
 // Программа для дрона идёт после последнего вопроса своей темы.
 const CASE_ORDER = ["v1", "l1", "c1", "v2", "l2", "c2", "a1", "a2", "f1"];
+// Выезды дрона в деле: всего шагов (улики + выезды) — не больше 10.
+const CASE_OPS = ["op_loops"];
 
 const QUESTIONS = [
   // ───────── Переменные ─────────
@@ -550,5 +552,5 @@ const QUESTIONS = [
 ];
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER };
+  module.exports = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER, CASE_OPS };
 }

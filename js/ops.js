@@ -108,7 +108,7 @@ const OpsUI = (function () {
     const loc = ctx.locations[l.topic];
     return (
       '<section class="screen ops">' +
-      ctx.stageTag(1, st.round.label + " · выезд " + (st.round.opIndex + 1) + " из " + st.round.opTotal) +
+      ctx.stageTag(1, st.round.label + (st.round.opTotal > 1 ? " · выезд " + (st.round.opIndex + 1) + " из " + st.round.opTotal : " · выезд дрона")) +
       '<div class="q-head">' +
       ctx.heading("Выезд на место: " + ctx.esc(l.title)) +
       '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +

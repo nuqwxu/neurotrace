@@ -98,6 +98,26 @@ const TEST_CASES = (function () {
       }
     },
     {
+      name: "Дело: 9 улик (первые три — из первого задания) + выезд дрона, всего не больше 10 шагов",
+      run(assert, env) {
+        const ops = env.Levels.LIST.filter((l) => env.bank.CASE_OPS.indexOf(l.id) !== -1).map((l) => ({ id: l.id, topic: l.topic }));
+        assert.strictEqual(ops.length, env.bank.CASE_OPS.length, "все выезды дела существуют");
+        const e = env.createEngine(env.bank, { now: () => 0, ops });
+        e.start();
+        const st = e.getState();
+        assert.strictEqual(st.round.qTotal, 9);
+        assert.ok(st.round.total <= 10, "шагов: " + st.round.total);
+        const order = [];
+        let guard = 50;
+        while (guard-- && (e.getState().phase === "question" || e.getState().phase === "operation")) {
+          const s2 = e.getState();
+          if (s2.phase === "question") { order.push(s2.question.id); e.select(byId(env.bank, s2.question.id).correct); e.confirm(); }
+          else { order.push(s2.operation.id); e.opRun({ ok: true }); e.proceed(); }
+        }
+        assert.deepStrictEqual(order, ["v1", "l1", "c1", "v2", "l2", "op_loops", "c2", "a1", "a2", "f1"]);
+      }
+    },
+    {
       name: "Операции обязательны: после последней задачи темы — программа; без успешного запуска дальше нельзя",
       run(assert, env) {
         const ops = env.Levels.LIST.map((l) => ({ id: l.id, topic: l.topic }));
