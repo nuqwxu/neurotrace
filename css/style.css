@@ -1838,3 +1838,35 @@ body.has-dossier { overflow: hidden; }
 .b-sus .sus-one b { color: var(--accent-text); }
 .gr-side-h { font-size: 0.72rem; }
 .gr-range { height: 44px; }
+
+/* ═════════ Переключатель языка ═════════ */
+.lang-switch { display: inline-flex; border: 1px solid var(--line-strong, #3A332B); border-radius: 999px; padding: 2px; gap: 2px; }
+.lang-btn {
+  min-width: 44px; min-height: 30px; padding: 4px 9px; border: 0; border-radius: 999px; background: transparent;
+  color: #A39C8E; font: 700 0.68rem var(--mono); letter-spacing: 0.08em; cursor: pointer;
+}
+.lang-btn:hover { color: var(--text); }
+.lang-btn.is-active { background: #E9E4D8; color: #13110F; }
+.lang-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+body.is-switching #screen { opacity: 0.3; transition: opacity 0.18s ease; }
+@media (max-width: 759px) {
+  .lang-btn { min-width: 40px; min-height: 40px; padding: 4px 6px; font-size: 0.66rem; }
+}
+/* Узкий экран: логотип — только значок, чтобы меню и языки поместились в одну строку */
+@media (max-width: 480px) {
+  .logo-word { display: none; }
+  .logo { min-width: 44px; justify-content: center; }
+  .topbar-inner { gap: 4px; }
+  .nav-btn { padding: 6px 6px; min-width: 44px; font-size: 0.88rem; }
+  .lang-btn { min-width: 40px; min-height: 40px; padding: 4px 5px; font-size: 0.72rem; }
+}
+/* Совсем узкий экран: переключатель языка переносится на вторую строку шапки */
+@media (max-width: 374px) {
+  .topbar-inner { flex-wrap: wrap; row-gap: 2px; }
+  .lang-switch { margin: 0 auto 2px; }
+}
+/* Штамп улики на других языках */
+html[lang="kk"] .evidence::before { content: "АЙҒАҚ"; }
+html[lang="en"] .evidence::before { content: "EVIDENCE"; }
+html[lang="kk"] .op-res.is-ok .op-res-title::after { content: "айғақ"; }
+html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }

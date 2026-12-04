@@ -47,7 +47,7 @@ function createEngine(bank, opts) {
   TOPICS.forEach((t) => { topicName[t.id] = t.name; });
 
   const roundLabel = (type, number) =>
-    type === "evidence" ? "Сбор улик" : "Повторное расследование № " + number;
+    type === "evidence" ? L("Сбор улик") : L("Повторное расследование № {n}", { n: number });
 
   let s = blank();
 

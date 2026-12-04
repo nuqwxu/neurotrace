@@ -221,9 +221,9 @@ const Art = (function () {
         '<path class="f" d="M97 124 l-5 -4 M100 125 l5 -3 M98 126 l0 5" stroke="#E53030" stroke-width="1.4"/>' +
         // Лента ограждения
         '<g class="f"><path d="M40 214 L366 128 L370 144 L44 230 Z" fill="#C92A2A"/>' +
-        '<text x="206" y="182" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="3" fill="#0C0A09" transform="rotate(-14.8 206 182)" style="font-family:var(--mono)">НЕ ВХОДИТЬ · НЕ ВХОДИТЬ · НЕ ВХОДИТЬ</text>' +
+        L('<text x="206" y="182" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="3" fill="#0C0A09" transform="rotate(-14.8 206 182)" style="font-family:var(--mono)">НЕ ВХОДИТЬ · НЕ ВХОДИТЬ · НЕ ВХОДИТЬ</text>') +
         '<path d="M52 140 L360 226 L356 240 L48 154 Z" fill="#A82222" opacity="0.92"/>' +
-        '<text x="204" y="194" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="3" fill="#0C0A09" transform="rotate(15.6 204 194)" style="font-family:var(--mono)">ПОЛИЦИЯ · ПОЛИЦИЯ · ПОЛИЦИЯ</text></g>' +
+        L('<text x="204" y="194" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="3" fill="#0C0A09" transform="rotate(15.6 204 194)" style="font-family:var(--mono)">ПОЛИЦИЯ · ПОЛИЦИЯ · ПОЛИЦИЯ</text></g>') +
         finish(400, 300));
     },
 
@@ -389,7 +389,7 @@ const Art = (function () {
       '<rect x="66" y="58" width="28" height="38" fill="#0C0A09"/><rect x="69" y="61" width="22" height="35" fill="#D9C79F" opacity="0.55"/>' +
       '<path d="M69 96 L58 120 H102 L91 96 Z" fill="#F1E6D0" opacity="0.08"/>' +
       '<path d="M10 96 H150 V102 H10 Z M4 102 H156 V108 H4 Z M0 108 H160 V120 H0 Z" fill="#26221F"/><path d="M10 96 H150 M4 102 H156 M0 108 H160" stroke="#4A4239" stroke-width="0.8"/>' +
-      '<circle cx="80" cy="36" r="6" fill="#E53030"/><text x="80" y="38.5" text-anchor="middle" font-size="7" font-weight="700" fill="#0C0A09">Я</text>' +
+      L('<circle cx="80" cy="36" r="6" fill="#E53030"/><text x="80" y="38.5" text-anchor="middle" font-size="7" font-weight="700" fill="#0C0A09">Я</text>') +
       finish(160, 120),
     // Часовая башня: колокол в арке звонницы, часы ниже
     loops: '<rect width="160" height="120" fill="url(#nt-sky)"/>' +

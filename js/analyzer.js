@@ -34,7 +34,11 @@ const Analyzer = (function () {
     return items.map((x) => "«" + x + "»").join(", ");
   }
 
+  // Казахский: после числа — единственное число; английский: one / many (форма «many»)
   function plural(n, one, few, many) {
+    const lang = typeof I18N !== "undefined" ? I18N.get() : "ru";
+    if (lang === "kk") return one;
+    if (lang === "en") return n === 1 ? one : many;
     const m10 = n % 10, m100 = n % 100;
     if (m10 === 1 && m100 !== 11) return one;
     if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
@@ -128,12 +132,10 @@ const Analyzer = (function () {
         kind: cross ? "cross" : "repeat",
         severity: cross ? 3 : 2,
         misconception: key,
-        title: (cross ? "Сквозной паттерн: " : "Повторяющийся паттерн: ") + title,
+        title: cross ? L("Сквозной паттерн: {t}", { t: title }) : L("Повторяющийся паттерн: {t}", { t: title }),
         text: cross
-          ? "Одно и то же заблуждение встретилось в темах " + quoteList(topics.map((t) => nm[t])) +
-            ". Значит, дело не в конкретной задаче, а в общем правиле."
-          : "Заблуждение встретилось " + list.length + " " + plural(list.length, "раз", "раза", "раз") +
-            " в теме «" + nm[topics[0]] + "».",
+          ? L("Одно и то же заблуждение встретилось в темах {list}. Значит, дело не в конкретной задаче, а в общем правиле.", { list: quoteList(topics.map((t) => nm[t])) })
+          : L("Заблуждение встретилось {n} в теме «{topic}».", { n: list.length + " " + plural(list.length, L("раз"), L("раза"), L("раз")), topic: nm[topics[0]] }),
         evidence: qids
       });
     });
@@ -146,9 +148,9 @@ const Analyzer = (function () {
       patterns.push({
         kind: "stubborn",
         severity: 3,
-        title: "Стойкая ошибка",
-        text: "Задача ошибочно решена в нескольких раундах подряд (" + stubborn.length + " " +
-          plural(stubborn.length, "задача", "задачи", "задач") + "). Стоит пройти разбор шаг за шагом и воспользоваться подсказкой.",
+        title: L("Стойкая ошибка"),
+        text: L("Задача ошибочно решена в нескольких раундах подряд ({n}). Стоит пройти разбор шаг за шагом и воспользоваться подсказкой.", {
+          n: stubborn.length + " " + plural(stubborn.length, L("задача"), L("задачи"), L("задач")) }),
         evidence: stubborn
       });
     }
@@ -159,9 +161,9 @@ const Analyzer = (function () {
       patterns.push({
         kind: "doubt",
         severity: 1,
-        title: "Сомнение в верной версии",
-        text: "В " + doubts.length + " " + plural(doubts.length, "задаче", "задачах", "задачах") +
-          " ты сначала выбрал верный вариант, а потом сменил его. Первая версия была правильной — доверяй проверке по шагам.",
+        title: L("Сомнение в верной версии"),
+        text: L("В {n} ты сначала выбрал верный вариант, а потом сменил его. Первая версия была правильной — доверяй проверке по шагам.", {
+          n: doubts.length + " " + plural(doubts.length, L("задаче"), L("задачах"), L("задачах")) }),
         evidence: uniq(doubts.map((a) => a.qid))
       });
     }
@@ -172,9 +174,9 @@ const Analyzer = (function () {
       patterns.push({
         kind: "rush",
         severity: 1,
-        title: "Поспешные ответы",
-        text: rushed.length + " " + plural(rushed.length, "неверный ответ дан", "неверных ответа даны", "неверных ответов даны") +
-          " быстрее " + RUSH_MS / 1000 + " секунд. Попробуй проходить код построчно, прежде чем выбирать.",
+        title: L("Поспешные ответы"),
+        text: L("{n} быстрее {s} секунд. Попробуй проходить код построчно, прежде чем выбирать.", {
+          n: rushed.length + " " + plural(rushed.length, L("неверный ответ дан"), L("неверных ответа даны"), L("неверных ответов даны")), s: RUSH_MS / 1000 }),
         evidence: uniq(rushed.map((a) => a.qid))
       });
     }
@@ -191,11 +193,10 @@ const Analyzer = (function () {
       patterns.push({
         kind: "root",
         severity: 2,
-        title: "Возможная корневая причина",
-        text: "Слабые темы связаны: " +
-          chains.map((l) => "«" + nm[l[1]] + "» опирается на «" + nm[l[0]] + "»").join(", ") +
-          ". Ошибки в зависимых темах могут идти от базовых — начни с " +
-          quoteList((roots.length ? roots : [chains[0][0]]).map((t) => nm[t])) + ".",
+        title: L("Возможная корневая причина"),
+        text: L("Слабые темы связаны: {chains}. Ошибки в зависимых темах могут идти от базовых — начни с {roots}.", {
+          chains: chains.map((l) => L("«{a}» опирается на «{b}»", { a: nm[l[1]], b: nm[l[0]] })).join(", "),
+          roots: quoteList((roots.length ? roots : [chains[0][0]]).map((t) => nm[t])) }),
         evidence: uniq(wrong.filter((a) => involved.indexOf(a.topic) !== -1).map((a) => a.qid))
       });
     }

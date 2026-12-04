@@ -1,3 +1,6 @@
+const I18N = require("../js/i18n.js");
+global.I18N = I18N;
+global.L = (s, v) => I18N.t(s, v);
 // Запуск: node tests/run.js
 const assert = require("assert");
 const bank = require("../js/data.js");

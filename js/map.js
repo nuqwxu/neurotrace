@@ -13,7 +13,7 @@ const KnowledgeMap = (function () {
     arrays: [332, 228]
   };
   const COLORS = { unseen: "#5C5F68", weak: "#F05A5A", learning: "#7FA3B8", mastered: "#8DB38B" };
-  const STATUS_TEXT = { unseen: "не исследовано", weak: "слабое место", learning: "в процессе", mastered: "освоена" };
+  const STATUS_TEXT = { unseen: L("не исследовано"), weak: L("слабое место"), learning: L("в процессе"), mastered: L("освоена") };
   const R = 30;
   const C = 2 * Math.PI * R;
 
@@ -56,10 +56,10 @@ const KnowledgeMap = (function () {
       );
     }).join("");
 
-    const summary = list.map((t) => t.name + ": " + (t.status === "unseen" ? "не исследовано" : t.mastery + "%, " + STATUS_TEXT[t.status])).join("; ");
+    const summary = list.map((t) => t.name + ": " + (t.status === "unseen" ? L("не исследовано") : t.mastery + "%, " + STATUS_TEXT[t.status])).join("; ");
 
     return (
-      '<svg class="km" viewBox="0 0 410 300" role="img" aria-label="Карта знаний. ' + esc(summary) + '">' +
+      L('<svg class="km" viewBox="0 0 410 300" role="img" aria-label="Карта знаний. ') + esc(summary) + '">' +
       '<defs><linearGradient id="kmEdge" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#C9A86A"/><stop offset="1" stop-color="#7FA3B8"/></linearGradient></defs>' +
       edges + nodes + "</svg>"
     );

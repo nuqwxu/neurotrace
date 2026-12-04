@@ -67,7 +67,7 @@ const PyRun = (function () {
             tokens.push({ t: "DEDENT", line: lineNo });
           }
           if (ind !== indents[indents.length - 1]) {
-            throw PyError("Отступ не совпадает ни с одним внешним уровнем — выровняй строку по блоку выше", lineNo);
+            throw PyError(L("Отступ не совпадает ни с одним внешним уровнем — выровняй строку по блоку выше"), lineNo);
           }
         }
         i = ind;
@@ -105,7 +105,7 @@ const PyRun = (function () {
               j++;
             }
           }
-          if (j >= raw.length) throw PyError("Строка не закрыта кавычкой " + c, lineNo);
+          if (j >= raw.length) throw PyError(L("Строка не закрыта кавычкой ") + c, lineNo);
           tokens.push({ t: "STR", v: s, line: lineNo });
           i = j + 1;
           continue;
@@ -115,7 +115,7 @@ const PyRun = (function () {
         if (OPS3.indexOf(three) !== -1) op = three;
         else if (OPS2.indexOf(two) !== -1) op = two;
         else if (OPS1.indexOf(c) !== -1) op = c;
-        if (!op) throw PyError("Непонятный символ «" + c + "»", lineNo);
+        if (!op) throw PyError(L("Непонятный символ «") + c + "»", lineNo);
         if (op === "(" || op === "[") depth++;
         if (op === ")" || op === "]") depth = Math.max(0, depth - 1);
         tokens.push({ t: "OP", v: op, line: lineNo });
@@ -123,7 +123,7 @@ const PyRun = (function () {
       }
       if (depth === 0) tokens.push({ t: "NL", line: lineNo });
     }
-    if (depth > 0) throw PyError("Скобка открыта, но не закрыта", lastLine);
+    if (depth > 0) throw PyError(L("Скобка открыта, но не закрыта"), lastLine);
     while (indents.length > 1) {
       indents.pop();
       tokens.push({ t: "DEDENT", line: lastLine });
@@ -143,13 +143,13 @@ const PyRun = (function () {
     const isKw = (v) => is("KW", v);
 
     function expect(t, v, msg) {
-      if (!is(t, v)) throw PyError(msg || "Ожидалось «" + (v || t) + "»", peek().line);
+      if (!is(t, v)) throw PyError(msg || L("Ожидалось «") + (v || t) + "»", peek().line);
       return next();
     }
 
     function expectColon(what) {
-      if (isOp("=")) throw PyError("Для сравнения нужен «==», а одиночный «=» — это присваивание", peek().line);
-      expect("OP", ":", "После " + what + " нужно двоеточие «:»");
+      if (isOp("=")) throw PyError(L("Для сравнения нужен «==», а одиночный «=» — это присваивание"), peek().line);
+      expect("OP", ":", L("После {w} нужно двоеточие «:»", {w: what}));
     }
 
     function program() {
@@ -164,7 +164,7 @@ const PyRun = (function () {
     function block() {
       if (is("NL")) {
         next();
-        if (!is("INDENT")) throw PyError("После «:» нужен блок с отступом (4 пробела)", peek().line);
+        if (!is("INDENT")) throw PyError(L("После «:» нужен блок с отступом (4 пробела)"), peek().line);
         next();
         const body = [];
         while (!is("DEDENT") && !is("EOF")) body.push(statement());
@@ -176,37 +176,37 @@ const PyRun = (function () {
 
     function statement() {
       const tok = peek();
-      if (tok.t === "INDENT") throw PyError("Неожиданный отступ — эта строка сдвинута, хотя блок не начинался", tok.line);
+      if (tok.t === "INDENT") throw PyError(L("Неожиданный отступ — эта строка сдвинута, хотя блок не начинался"), tok.line);
       if (isKw("if")) return ifStmt();
-      if (isKw("elif") || isKw("else")) throw PyError("«" + tok.v + "» без подходящего «if» выше (проверь отступы)", tok.line);
+      if (isKw("elif") || isKw("else")) throw PyError("«" + tok.v + L("» без подходящего «if» выше (проверь отступы)"), tok.line);
       if (isKw("while")) {
         next();
         const test = expr();
-        expectColon("условия while");
+        expectColon(L("условия while"));
         return { k: "while", test, body: block(), line: tok.line };
       }
       if (isKw("for")) {
         next();
-        const name = expect("NAME", undefined, "После for нужно имя переменной").v;
-        expect("KW", "in", "Ожидалось «in»: for i in range(…):");
+        const name = expect("NAME", undefined, L("После for нужно имя переменной")).v;
+        expect("KW", "in", L("Ожидалось «in»: for i in range(…):"));
         const iter = expr();
         expectColon("for … in …");
         return { k: "for", name, iter, body: block(), line: tok.line };
       }
       if (isKw("def")) {
         next();
-        const name = expect("NAME", undefined, "После def нужно имя функции").v;
-        expect("OP", "(", "После имени функции нужна «(»");
+        const name = expect("NAME", undefined, L("После def нужно имя функции")).v;
+        expect("OP", "(", L("После имени функции нужна «(»"));
         const params = [];
         if (!isOp(")")) {
-          params.push(expect("NAME", undefined, "Ожидалось имя параметра").v);
+          params.push(expect("NAME", undefined, L("Ожидалось имя параметра")).v);
           while (isOp(",")) {
             next();
-            params.push(expect("NAME", undefined, "Ожидалось имя параметра").v);
+            params.push(expect("NAME", undefined, L("Ожидалось имя параметра")).v);
           }
         }
-        expect("OP", ")", "Ожидалась «)»");
-        expectColon("объявления функции");
+        expect("OP", ")", L("Ожидалась «)»"));
+        expectColon(L("объявления функции"));
         return { k: "def", name, params, body: block(), line: tok.line };
       }
       return simpleStatement();
@@ -215,7 +215,7 @@ const PyRun = (function () {
     function ifStmt() {
       const tok = next(); // if или elif
       const test = expr();
-      expectColon("условия " + tok.v);
+      expectColon(L("условия {k}", {k: tok.v}));
       const body = block();
       let orelse = null;
       if (isKw("elif")) orelse = [ifStmt()];
@@ -229,7 +229,7 @@ const PyRun = (function () {
 
     function checkTarget(e) {
       if (e.k !== "name" && e.k !== "index") {
-        throw PyError("Присваивать можно только переменной или элементу списка", e.line);
+        throw PyError(L("Присваивать можно только переменной или элементу списка"), e.line);
       }
     }
 
@@ -258,7 +258,7 @@ const PyRun = (function () {
         }
       }
       if (is("NL")) next();
-      else if (!is("EOF") && !is("DEDENT")) throw PyError("Лишнее в конце строки: «" + (peek().v || peek().t) + "»", peek().line);
+      else if (!is("EOF") && !is("DEDENT")) throw PyError(L("Лишнее в конце строки: «") + (peek().v || peek().t) + "»", peek().line);
       return node;
     }
 
@@ -322,16 +322,16 @@ const PyRun = (function () {
             args.push(expr());
             while (isOp(",")) { next(); if (isOp(")")) break; args.push(expr()); }
           }
-          expect("OP", ")", "Не закрыта скобка вызова «)»");
+          expect("OP", ")", L("Не закрыта скобка вызова «)»"));
           e = { k: "call", fn: e, args, line: t.line };
         } else if (isOp("[")) {
           const t = next();
           const index = expr();
-          expect("OP", "]", "Ожидалась «]»");
+          expect("OP", "]", L("Ожидалась «]»"));
           e = { k: "index", obj: e, index, line: t.line };
         } else if (isOp(".")) {
           const t = next();
-          const name = expect("NAME", undefined, "После точки нужно имя метода").v;
+          const name = expect("NAME", undefined, L("После точки нужно имя метода")).v;
           e = { k: "attr", obj: e, name, line: t.line };
         } else break;
       }
@@ -349,7 +349,7 @@ const PyRun = (function () {
       if (isOp("(")) {
         next();
         const e = expr();
-        expect("OP", ")", "Ожидалась «)»");
+        expect("OP", ")", L("Ожидалась «)»"));
         return e;
       }
       if (isOp("[")) {
@@ -359,13 +359,13 @@ const PyRun = (function () {
           items.push(expr());
           while (isOp(",")) { next(); if (isOp("]")) break; items.push(expr()); }
         }
-        expect("OP", "]", "Ожидалась «]»");
+        expect("OP", "]", L("Ожидалась «]»"));
         return { k: "list", items, line: t.line };
       }
-      if (t.t === "NL" || t.t === "EOF") throw PyError("Выражение оборвалось — чего-то не хватает", t.line);
-      if (t.t === "KW") throw PyError("Неожиданное слово «" + t.v + "»", t.line);
-      if (t.t === "INDENT" || t.t === "DEDENT") throw PyError("Проблема с отступом", t.line);
-      throw PyError("Неожиданный символ «" + t.v + "»", t.line);
+      if (t.t === "NL" || t.t === "EOF") throw PyError(L("Выражение оборвалось — чего-то не хватает"), t.line);
+      if (t.t === "KW") throw PyError(L("Неожиданное слово «") + t.v + "»", t.line);
+      if (t.t === "INDENT" || t.t === "DEDENT") throw PyError(L("Проблема с отступом"), t.line);
+      throw PyError(L("Неожиданный символ «") + t.v + "»", t.line);
     }
 
     return program();
@@ -382,12 +382,12 @@ const PyRun = (function () {
 
   function typeName(v) {
     if (v === null || v === undefined) return "None";
-    if (typeof v === "boolean") return "логическое значение";
-    if (typeof v === "number") return "число";
-    if (typeof v === "string") return "строка";
-    if (Array.isArray(v)) return "список";
-    if (v.type === "func" || v.type === "builtin") return "функция";
-    return "значение";
+    if (typeof v === "boolean") return L("логическое значение");
+    if (typeof v === "number") return L("число");
+    if (typeof v === "string") return L("строка");
+    if (Array.isArray(v)) return L("список");
+    if (v.type === "func" || v.type === "builtin") return L("функция");
+    return L("значение");
   }
 
   function repr(v) {
@@ -402,8 +402,8 @@ const PyRun = (function () {
     if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e10) / 1e10);
     if (Array.isArray(v)) return "[" + v.map(repr).join(", ") + "]";
     if (typeof v === "string") return v;
-    if (v.type === "func") return "<функция " + v.def.name + ">";
-    if (v.type === "builtin") return "<команда " + v.name + ">";
+    if (v.type === "func") return L("<функция ") + v.def.name + ">";
+    if (v.type === "builtin") return L("<команда ") + v.name + ">";
     return String(v);
   }
 
@@ -427,27 +427,27 @@ const PyRun = (function () {
       if (isNum(a) && isNum(b)) return num(a) + num(b);
       if (typeof a === "string" && typeof b === "string") return a + b;
       if (Array.isArray(a) && Array.isArray(b)) return a.concat(b);
-      throw PyError("Нельзя сложить: " + typeName(a) + " и " + typeName(b) +
-        (typeof a === "string" || typeof b === "string" ? ". Число в строку превращает str(…), строку в число — int(…)" : ""), line);
+      throw PyError(L("Нельзя сложить: ") + typeName(a) + L(" и ") + typeName(b) +
+        (typeof a === "string" || typeof b === "string" ? L(". Число в строку превращает str(…), строку в число — int(…)") : ""), line);
     }
     if (op === "*") {
       if (isNum(a) && isNum(b)) return num(a) * num(b);
       if (typeof a === "string" && isNum(b)) return a.repeat(Math.max(0, num(b)));
       if (Array.isArray(a) && isNum(b)) { let r = []; for (let i = 0; i < num(b); i++) r = r.concat(a); return r; }
-      throw PyError("Нельзя умножить: " + typeName(a) + " и " + typeName(b), line);
+      throw PyError(L("Нельзя умножить: ") + typeName(a) + L(" и ") + typeName(b), line);
     }
     if (!isNum(a) || !isNum(b)) {
-      throw PyError("Операция «" + op + "» работает только с числами, а здесь " + typeName(a) + " и " + typeName(b), line);
+      throw PyError(L("Операция «{op}» работает только с числами, а здесь {a} и {b}", {op: op, a: typeName(a), b: typeName(b)}), line);
     }
     const x = num(a), y = num(b);
     switch (op) {
       case "-": return x - y;
-      case "/": if (y === 0) throw PyError("Деление на ноль", line); return x / y;
-      case "//": if (y === 0) throw PyError("Деление на ноль", line); return Math.floor(x / y);
-      case "%": if (y === 0) throw PyError("Деление на ноль (остаток от деления на 0)", line); return ((x % y) + y) % y;
+      case "/": if (y === 0) throw PyError(L("Деление на ноль"), line); return x / y;
+      case "//": if (y === 0) throw PyError(L("Деление на ноль"), line); return Math.floor(x / y);
+      case "%": if (y === 0) throw PyError(L("Деление на ноль (остаток от деления на 0)"), line); return ((x % y) + y) % y;
       case "**": return Math.pow(x, y);
     }
-    throw PyError("Неизвестная операция " + op, line);
+    throw PyError(L("Неизвестная операция ") + op, line);
   }
 
   function compare(op, a, b, line) {
@@ -457,13 +457,13 @@ const PyRun = (function () {
       let r;
       if (Array.isArray(b)) r = b.some((x) => deepEq(x, a));
       else if (typeof b === "string" && typeof a === "string") r = b.indexOf(a) !== -1;
-      else throw PyError("Оператор in работает со списками и строками, а здесь " + typeName(b), line);
+      else throw PyError(L("Оператор in работает со списками и строками, а здесь ") + typeName(b), line);
       return op === "in" ? r : !r;
     }
     let x = a, y = b;
     if (isNum(a) && isNum(b)) { x = num(a); y = num(b); }
     else if (!(typeof a === "string" && typeof b === "string")) {
-      throw PyError("Нельзя сравнить " + typeName(a) + " и " + typeName(b) + " через «" + op + "»", line);
+      throw PyError(L("Нельзя сравнить {a} и {b} через «{op}»", {op: op, a: typeName(a), b: typeName(b)}), line);
     }
     switch (op) {
       case "<": return x < y;
@@ -475,11 +475,11 @@ const PyRun = (function () {
   }
 
   function toIndex(list, i, line) {
-    if (!isNum(i) || !Number.isInteger(num(i))) throw PyError("Индекс должен быть целым числом, а здесь " + typeName(i), line);
+    if (!isNum(i) || !Number.isInteger(num(i))) throw PyError(L("Индекс должен быть целым числом, а здесь ") + typeName(i), line);
     let k = num(i);
     if (k < 0) k += list.length;
     if (k < 0 || k >= list.length) {
-      throw PyError("Индекс " + num(i) + " вне " + (typeof list === "string" ? "строки" : "списка") + ": допустимы индексы от 0 до " + (list.length - 1), line);
+      throw PyError(L("Индекс {i} вне {w}: допустимы индексы от 0 до {max}", {i: num(i), w: typeof list === "string" ? L("строки") : L("списка"), max: list.length - 1}), line);
     }
     return k;
   }
@@ -487,30 +487,30 @@ const PyRun = (function () {
   function iterable(v, line) {
     if (Array.isArray(v)) return v.slice();
     if (typeof v === "string") return v.split("");
-    throw PyError("По значению «" + typeName(v) + "» нельзя пройти циклом for — для повторов используй range(…)", line);
+    throw PyError(L("По значению «") + typeName(v) + L("» нельзя пройти циклом for — для повторов используй range(…)"), line);
   }
 
   // ───────── Встроенные функции ─────────
 
   function coreBuiltins(out) {
     const intArg = (v, name, line) => {
-      if (!isNum(v) || !Number.isInteger(num(v))) throw PyError(name + "(…) ждёт целое число, а получила " + typeName(v), line);
+      if (!isNum(v) || !Number.isInteger(num(v))) throw PyError(name + L("(…) ждёт целое число, а получила ") + typeName(v), line);
       return num(v);
     };
     return {
       print: { fn: (args) => { out(args.map(format).join(" ")); return null; } },
       range: {
         fn: (args, line) => {
-          if (args.length < 1 || args.length > 3) throw PyError("range ждёт от 1 до 3 чисел", line);
+          if (args.length < 1 || args.length > 3) throw PyError(L("range ждёт от 1 до 3 чисел"), line);
           let a = 0, b, s = 1;
           if (args.length === 1) b = intArg(args[0], "range", line);
           else { a = intArg(args[0], "range", line); b = intArg(args[1], "range", line); }
           if (args.length === 3) s = intArg(args[2], "range", line);
-          if (s === 0) throw PyError("Шаг range не может быть 0", line);
+          if (s === 0) throw PyError(L("Шаг range не может быть 0"), line);
           const r = [];
           for (let i = a; s > 0 ? i < b : i > b; i += s) {
             r.push(i);
-            if (r.length > 100000) throw PyError("Слишком большой range", line);
+            if (r.length > 100000) throw PyError(L("Слишком большой range"), line);
           }
           return r;
         }
@@ -519,16 +519,16 @@ const PyRun = (function () {
         fn: (args, line) => {
           const v = args[0];
           if (typeof v === "string" || Array.isArray(v)) return v.length;
-          throw PyError("len(…) работает со списками и строками, а здесь " + typeName(v), line);
+          throw PyError(L("len(…) работает со списками и строками, а здесь ") + typeName(v), line);
         }
       },
-      abs: { fn: (args, line) => { if (!isNum(args[0])) throw PyError("abs ждёт число", line); return Math.abs(num(args[0])); } },
+      abs: { fn: (args, line) => { if (!isNum(args[0])) throw PyError(L("abs ждёт число"), line); return Math.abs(num(args[0])); } },
       min: { fn: (args, line) => pick(args, line, (a, b) => a < b, "min") },
       max: { fn: (args, line) => pick(args, line, (a, b) => a > b, "max") },
       sum: {
         fn: (args, line) => {
-          if (!Array.isArray(args[0])) throw PyError("sum ждёт список", line);
-          return args[0].reduce((s, x) => { if (!isNum(x)) throw PyError("sum: в списке не только числа", line); return s + num(x); }, 0);
+          if (!Array.isArray(args[0])) throw PyError(L("sum ждёт список"), line);
+          return args[0].reduce((s, x) => { if (!isNum(x)) throw PyError(L("sum: в списке не только числа"), line); return s + num(x); }, 0);
         }
       },
       int: {
@@ -536,7 +536,7 @@ const PyRun = (function () {
           const v = args[0];
           if (isNum(v)) return Math.trunc(num(v));
           if (typeof v === "string" && /^\s*-?\d+\s*$/.test(v)) return parseInt(v, 10);
-          throw PyError("Не получается превратить в целое число: " + repr(v), line);
+          throw PyError(L("Не получается превратить в целое число: ") + repr(v), line);
         }
       },
       str: { fn: (args) => format(args[0]) }
@@ -544,10 +544,10 @@ const PyRun = (function () {
 
     function pick(args, line, better, name) {
       const list = args.length === 1 && Array.isArray(args[0]) ? args[0] : args;
-      if (!list.length) throw PyError(name + "(…) от пустого списка", line);
+      if (!list.length) throw PyError(name + L("(…) от пустого списка"), line);
       let best = list[0];
       list.forEach((x) => {
-        if (!isNum(x) || !isNum(best)) throw PyError(name + " работает только с числами", line);
+        if (!isNum(x) || !isNum(best)) throw PyError(name + L(" работает только с числами"), line);
         if (better(num(x), num(best))) best = x;
       });
       return best;
@@ -605,14 +605,14 @@ const PyRun = (function () {
     function tick(line) {
       steps += 1;
       if (steps > maxSteps) {
-        throw PyError("Программа выполняется слишком долго — похоже на бесконечный цикл. Проверь, что условие цикла когда-нибудь станет ложным", line);
+        throw PyError(L("Программа выполняется слишком долго — похоже на бесконечный цикл. Проверь, что условие цикла когда-нибудь станет ложным"), line);
       }
     }
 
     function lookup(name, scope, line) {
       if (scope.locals && scope.locals.has(name)) return scope.locals.get(name);
       if (globals.has(name)) return globals.get(name);
-      throw PyError("Имя «" + name + "» не определено. Проверь, что переменная создана выше и в имени нет опечатки", line);
+      throw PyError(L("Имя «") + name + L("» не определено. Проверь, что переменная создана выше и в имени нет опечатки"), line);
     }
 
     function* store(target, value, scope) {
@@ -622,7 +622,7 @@ const PyRun = (function () {
       }
       const obj = yield* evalExpr(target.obj, scope);
       const idx = yield* evalExpr(target.index, scope);
-      if (!Array.isArray(obj)) throw PyError("Менять по индексу можно только элементы списка, а здесь " + typeName(obj), target.line);
+      if (!Array.isArray(obj)) throw PyError(L("Менять по индексу можно только элементы списка, а здесь ") + typeName(obj), target.line);
       obj[toIndex(obj, idx, target.line)] = value;
     }
 
@@ -714,7 +714,7 @@ const PyRun = (function () {
         }
         case "neg": {
           const v = yield* evalExpr(e.e, scope);
-          if (!isNum(v)) throw PyError("Минус можно поставить только перед числом", e.line);
+          if (!isNum(v)) throw PyError(L("Минус можно поставить только перед числом"), e.line);
           return -num(v);
         }
         case "not": return !truthy(yield* evalExpr(e.e, scope));
@@ -740,31 +740,31 @@ const PyRun = (function () {
         case "index": {
           const o = yield* evalExpr(e.obj, scope);
           const i = yield* evalExpr(e.index, scope);
-          if (!Array.isArray(o) && typeof o !== "string") throw PyError("Брать элемент по индексу можно у списка или строки, а здесь " + typeName(o), e.line);
+          if (!Array.isArray(o) && typeof o !== "string") throw PyError(L("Брать элемент по индексу можно у списка или строки, а здесь ") + typeName(o), e.line);
           const at = toIndex(o, i, e.line);
           if (trace && e.obj.k === "name" && Array.isArray(o)) reads.push([e.obj.name, at]); // какую ячейку прочитали
           return o[at];
         }
-        case "attr": throw PyError("Метод «" + e.name + "» нужно вызвать со скобками: ." + e.name + "(…)", e.line);
+        case "attr": throw PyError(L("Метод «") + e.name + L("» нужно вызвать со скобками: .") + e.name + "(…)", e.line);
         case "call": return yield* call(e, scope);
       }
-      throw PyError("Не получается вычислить выражение", e.line);
+      throw PyError(L("Не получается вычислить выражение"), e.line);
     }
 
     function method(obj, name, args, line) {
       if (Array.isArray(obj)) {
         if (name === "append") { obj.push(args[0]); return null; }
         if (name === "pop") {
-          if (!obj.length) throw PyError("pop() из пустого списка", line);
+          if (!obj.length) throw PyError(L("pop() из пустого списка"), line);
           return args.length ? obj.splice(toIndex(obj, args[0], line), 1)[0] : obj.pop();
         }
         if (name === "index") {
           const k = obj.findIndex((x) => deepEq(x, args[0]));
-          if (k === -1) throw PyError("Значения " + repr(args[0]) + " нет в списке", line);
+          if (k === -1) throw PyError(L("Значения ") + repr(args[0]) + L(" нет в списке"), line);
           return k;
         }
       }
-      throw PyError("У значения «" + typeName(obj) + "» нет метода «" + name + "»", line);
+      throw PyError(L("У значения «{t}» нет метода «{m}»", {t: typeName(obj), m: name}), line);
     }
 
     function* call(e, scope) {
@@ -790,9 +790,9 @@ const PyRun = (function () {
       if (f && f.type === "func") {
         const d = f.def;
         if (args.length !== d.params.length) {
-          throw PyError("Функция «" + d.name + "» ждёт аргументов: " + d.params.length + ", а получила: " + args.length, e.line);
+          throw PyError(L("Функция «{f}» ждёт аргументов: {n}, а получила: {k}", {f: d.name, n: d.params.length, k: args.length}), e.line);
         }
-        if (depth >= 60) throw PyError("Слишком глубокая рекурсия — функция вызывает саму себя без остановки", e.line);
+        if (depth >= 60) throw PyError(L("Слишком глубокая рекурсия — функция вызывает саму себя без остановки"), e.line);
         stats.calls[d.name] = (stats.calls[d.name] || 0) + 1;
         const local = { locals: new Map(), name: d.name };
         d.params.forEach((p, i) => local.locals.set(p, args[i]));
@@ -804,7 +804,7 @@ const PyRun = (function () {
           if (trace) yield ev({ type: "return", line: d.body[d.body.length - 1].line, value: null, implicit: true });
         } catch (x) {
           if (x instanceof Ret) return x.value;
-          if (x === BREAK || x === CONTINUE) throw PyError("break и continue работают только внутри цикла", e.line);
+          if (x === BREAK || x === CONTINUE) throw PyError(L("break и continue работают только внутри цикла"), e.line);
           throw x;
         } finally {
           depth -= 1;
@@ -812,16 +812,16 @@ const PyRun = (function () {
         }
         return null;
       }
-      const name = e.fn.k === "name" ? e.fn.name : "это значение";
-      throw PyError("«" + name + "» — это " + typeName(f) + ", её нельзя вызвать как функцию", e.line);
+      const name = e.fn.k === "name" ? e.fn.name : L("это значение");
+      throw PyError("«" + name + L("» — это ") + typeName(f) + L(", её нельзя вызвать как функцию"), e.line);
     }
 
     try {
       yield* execBlock(program, { locals: null });
       if (trace) yield ev({ type: "end" });
     } catch (x) {
-      if (x === BREAK || x === CONTINUE) throw PyError("break и continue работают только внутри цикла", null);
-      if (x instanceof Ret) throw PyError("return работает только внутри функции", x.line);
+      if (x === BREAK || x === CONTINUE) throw PyError(L("break и continue работают только внутри цикла"), null);
+      if (x instanceof Ret) throw PyError(L("return работает только внутри функции"), x.line);
       throw x;
     }
   }

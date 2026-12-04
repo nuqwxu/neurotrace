@@ -34,16 +34,16 @@ const Viz = (function () {
     const text = (src[e.line - 1] || "").trim();
     if (e.type === "test") {
       const m = text.match(/^(?:if|elif|while)\s+(.+?):\s*(?:#.*)?$/);
-      return { kind: e.value ? "yes" : "no", text: (m ? m[1] : "условие") + " → " + (e.value ? "True" : "False") };
+      return { kind: e.value ? "yes" : "no", text: (m ? m[1] : L("условие")) + " → " + (e.value ? "True" : "False") };
     }
-    if (e.type === "iter") return { kind: "iter", text: e.name + " = " + repr(e.value) + " · проход " + (e.i + 1) + " из " + e.n };
-    if (e.type === "return") return { kind: "ret", text: e.implicit ? "функция закончилась без return → None" : "return " + repr(e.value) };
+    if (e.type === "iter") return { kind: "iter", text: e.name + " = " + repr(e.value) + " · " + L("проход {i} из {n}", { i: e.i + 1, n: e.n }) };
+    if (e.type === "return") return { kind: "ret", text: e.implicit ? L("функция закончилась без return → None") : "return " + repr(e.value) };
     return null;
   }
 
   function lineNote(text) {
     const d = text.match(/^def\s+(\w+)/);
-    if (d) return { kind: "def", text: "функция " + d[1] + " запомнена — выполнится при вызове" };
+    if (d) return { kind: "def", text: L("функция {f} запомнена — выполнится при вызове", { f: d[1] }) };
     return null;
   }
 
@@ -95,7 +95,7 @@ const Viz = (function () {
           depth = Math.max(0, depth - 1);
           if (site) {
             const val = e.implicit ? "None" : repr(e.value);
-            last = { line: site, back: depth, note: { kind: "back", text: "результат " + val + " вернулся в строку " + site } };
+            last = { line: site, back: depth, note: { kind: "back", text: L("результат {v} вернулся в строку {n}", { v: val, n: site }) } };
             frames.push(last);
           }
         }
@@ -110,22 +110,22 @@ const Viz = (function () {
     const lines = built.src.map((l, i) =>
       '<li data-ln="' + (i + 1) + '"><span class="vz-n" aria-hidden="true">' + (i + 1) + '</span><code>' + (esc(l) || " ") + "</code></li>").join("");
     return (
-      '<section class="viz" aria-label="Наглядный показ">' +
-      '<div class="vz-head"><span class="vz-step" aria-live="off">Шаг <b class="vz-i">1</b> из ' + built.frames.length + "</span>" +
-      '<div class="vz-ctl" role="group" aria-label="Управление показом">' +
-      '<button type="button" class="vz-btn" data-vz="prev" aria-label="Шаг назад">←</button>' +
-      '<button type="button" class="vz-btn" data-vz="toggle" aria-label="Пауза">❚❚</button>' +
-      '<button type="button" class="vz-btn" data-vz="next" aria-label="Шаг вперёд">→</button>' +
-      '<button type="button" class="vz-btn" data-vz="restart" aria-label="Сначала">⟲</button>' +
+      L('<section class="viz" aria-label="Наглядный показ">') +
+      '<div class="vz-head"><span class="vz-step" aria-live="off">' + L("Шаг {i} из {n}", { i: '<b class="vz-i">1</b>', n: built.frames.length }) + "</span>" +
+      L('<div class="vz-ctl" role="group" aria-label="Управление показом">') +
+      L('<button type="button" class="vz-btn" data-vz="prev" aria-label="Шаг назад">←</button>') +
+      L('<button type="button" class="vz-btn" data-vz="toggle" aria-label="Пауза">❚❚</button>') +
+      L('<button type="button" class="vz-btn" data-vz="next" aria-label="Шаг вперёд">→</button>') +
+      L('<button type="button" class="vz-btn" data-vz="restart" aria-label="Сначала">⟲</button>') +
       "</div></div>" +
       '<div class="vz-body">' +
       '<div class="vz-code"><div class="vz-bar" aria-hidden="true"></div><ol>' + lines + "</ol>" +
       '<p class="vz-note" role="status" aria-live="polite"></p></div>' +
       '<div class="vz-side">' +
-      '<div class="vz-box"><span class="vz-title">Память</span><div class="vz-mem"><p class="vz-empty">пока пусто</p></div></div>' +
-      '<div class="vz-box"><span class="vz-title">Вывод</span><div class="vz-out"><p class="vz-empty">ничего не напечатано</p></div></div>' +
+      L('<div class="vz-box"><span class="vz-title">Память</span><div class="vz-mem"><p class="vz-empty">пока пусто</p></div></div>') +
+      L('<div class="vz-box"><span class="vz-title">Вывод</span><div class="vz-out"><p class="vz-empty">ничего не напечатано</p></div></div>') +
       "</div></div>" +
-      '<p class="vz-answer" hidden>Ответ: <b>' + esc(answer) + "</b></p>" +
+      L('<p class="vz-answer" hidden>Ответ: <b>') + esc(answer) + "</b></p>" +
       "</section>"
     );
   }
@@ -198,7 +198,7 @@ const Viz = (function () {
         fr = document.createElement("div");
         fr.className = "vz-frame is-new";
         fr.setAttribute("data-f", f.name);
-        fr.innerHTML = '<span class="vz-ftitle">вызов ' + esc(f.name) + "(…)</span>";
+        fr.innerHTML = '<span class="vz-ftitle">' + L("вызов {f}", { f: esc(f.name) + "(…)" }) + "</span>";
         mem.appendChild(fr);
       }
       renderVars(fr, f.vars, snap.reads, "f" + i);
@@ -251,7 +251,7 @@ const Viz = (function () {
     function setPlaying(on) {
       playing = on;
       toggle.textContent = on ? "❚❚" : "▶";
-      toggle.setAttribute("aria-label", on ? "Пауза" : "Продолжить");
+      toggle.setAttribute("aria-label", on ? L("Пауза") : L("Продолжить"));
       clearTimeout(timer);
       if (on) schedule();
     }

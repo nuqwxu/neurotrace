@@ -6,10 +6,9 @@
   "use strict";
 
   // Короткий SHA коммита сборки — показывается в подвале.
-  const VERSION = "65c6aa9";
+  const VERSION = "cf3b077";
 
   // Перевод: L("русская фраза", { подстановки }); названия тем и мест — на текущем языке
-  const L = I18N.t;
   const locOf = (id) => I18N.localize("locations", id, LOCATIONS[id]);
   const topicName = (id) => I18N.localize("topics", id, TOPICS.find((x) => x.id === id)).name;
 
@@ -38,7 +37,11 @@
     String(v).replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  // Казахский: после числа — единственное число; английский: one / many (форма «many»)
   function plural(n, one, few, many) {
+    const lang = typeof I18N !== "undefined" ? I18N.get() : "ru";
+    if (lang === "kk") return one;
+    if (lang === "en") return n === 1 ? one : many;
     const m10 = n % 10, m100 = n % 100;
     if (m10 === 1 && m100 !== 11) return one;
     if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
@@ -67,18 +70,18 @@
     const lines = code.split("\n").map((l, i) =>
       '<span class="cl"><span class="ln" aria-hidden="true">' + (i + 1) + '</span><span class="lc">' +
       (highlight(l) || " ") + "</span></span>").join("");
-    return '<pre class="code" aria-label="Код"><code>' + lines + "</code></pre>";
+    return L('<pre class="code" aria-label="Код"><code>') + lines + "</code></pre>";
   }
 
   // ───────── Общие куски ─────────
 
   const STAGES = [
-    ["CASE OPENED", "Дело открыто"],
-    ["EVIDENCE COLLECTION", "Сбор улик"],
-    ["NEURAL ANALYSIS", "Анализ"],
-    ["ERROR AUTOPSY", "Разбор ошибок"],
-    ["REINVESTIGATION", "Повтор"],
-    ["CASE CLOSED", "Дело закрыто"]
+    ["CASE OPENED", L("Дело открыто")],
+    ["EVIDENCE COLLECTION", L("Сбор улик")],
+    ["NEURAL ANALYSIS", L("Анализ")],
+    ["ERROR AUTOPSY", L("Разбор ошибок")],
+    ["REINVESTIGATION", L("Повтор")],
+    ["CASE CLOSED", L("Дело закрыто")]
   ];
 
   function stageIndex(st) {
@@ -104,22 +107,22 @@
 
   // Где остановилось расследование: подпись и доля пройденного раунда
   function caseProgress(st) {
-    if (briefing) return { text: "вступление", pct: 0 };
+    if (briefing) return { text: L("вступление"), pct: 0 };
     if (st.phase === "question" || st.phase === "operation") {
       const r = st.round;
-      const step = st.phase === "operation" ? "выезд дрона" : "улика " + (r.qIndex + 1) + " из " + r.qTotal;
-      return { text: (r.type === "evidence" ? "сбор улик" : "повтор № " + r.number) + " · " + step, pct: Math.round((r.index / r.total) * 100) };
+      const step = st.phase === "operation" ? L("выезд дрона") : L("улика {n} из {m}", { n: r.qIndex + 1, m: r.qTotal });
+      return { text: (r.type === "evidence" ? L("сбор улик") : L("повтор № {n}", { n: r.number })) + " · " + step, pct: Math.round((r.index / r.total) * 100) };
     }
-    if (st.phase === "analysis") return { text: "анализ результатов", pct: 100 };
-    if (st.phase === "autopsy") return { text: "разбор ошибок · " + (st.autopsy.index + 1) + " из " + st.autopsy.total, pct: Math.round((st.autopsy.index / st.autopsy.total) * 100) };
+    if (st.phase === "analysis") return { text: L("анализ результатов"), pct: 100 };
+    if (st.phase === "autopsy") return { text: L("разбор ошибок · {n} из {m}", { n: st.autopsy.index + 1, m: st.autopsy.total }), pct: Math.round((st.autopsy.index / st.autopsy.total) * 100) };
     return { text: "", pct: 0 };
   }
 
   function resumeButton(st, focus) {
     const p = caseProgress(st);
     return '<button type="button" class="btn btn-primary btn-resume" data-action="resume" data-focus="' + focus + '">' +
-      '<span class="rs-main">Возобновить расследование</span>' +
-      '<span class="rs-sub">Дело № ' + profile.casesOpened + (p.text ? " · " + esc(p.text) : "") + "</span>" +
+      L('<span class="rs-main">Возобновить расследование</span>') +
+      '<span class="rs-sub">' + L("Дело № {n}", { n: profile.casesOpened }) + (p.text ? " · " + esc(p.text) : "") + "</span>" +
       '<span class="rs-bar" aria-hidden="true"><i style="width:' + p.pct + '%"></i></span>' +
       "</button>";
   }
@@ -130,8 +133,8 @@
 
   function mapCard(title, opts) {
     return (
-      '<section class="card map-card" aria-label="' + esc(title || "Карта знаний") + '">' +
-      '<div class="card-head"><h2 class="card-title">' + esc(title || "Карта знаний") + "</h2>" +
+      '<section class="card map-card" aria-label="' + esc(title || L("Карта знаний")) + '">' +
+      '<div class="card-head"><h2 class="card-title">' + esc(title || L("Карта знаний")) + "</h2>" +
       '<span class="card-kicker">NEURAL PROFILE</span></div>' +
       KnowledgeMap.render(topicMastery(), TOPIC_LINKS, Object.assign({ desc: TOPIC_DESC, short: TOPIC_SHORT }, opts)) +
       KnowledgeMap.legend() +
@@ -141,7 +144,7 @@
 
   // Неверный ответ = штамп «✗ ЛОЖНЫЙ СЛЕД»: отличается от акцента формой, а не только цветом
   function falseStamp(sm) {
-    return '<span class="false-stamp' + (sm ? ' sm' : '') + '"><span class="fx" aria-hidden="true">✗</span>ЛОЖНЫЙ СЛЕД</span>';
+    return '<span class="false-stamp' + (sm ? ' sm' : '') + L('"><span class="fx" aria-hidden="true">✗</span>ЛОЖНЫЙ СЛЕД</span>');
   }
 
   function scoreRing(correct, total) {
@@ -162,8 +165,8 @@
 
   function adaBlock(text) {
     if (!text) return "";
-    return '<div class="ada" role="note"><span class="ada-avatar" aria-hidden="true">А</span>' +
-      '<div><span class="ada-name">Ада · аналитик</span><p>' + esc(text) + "</p></div></div>";
+    return L('<div class="ada" role="note"><span class="ada-avatar" aria-hidden="true">А</span>') +
+      L('<div><span class="ada-name">Ада · аналитик</span><p>') + esc(text) + "</p></div></div>";
   }
 
   // Сюжетный блок «из материалов дела»: место, подозреваемый, крупный текст истории
@@ -172,7 +175,7 @@
       (o.topic ? '<div class="cf-art">' + Art.place(o.topic) + "</div>" : "") +
       '<p class="cf-meta"><span class="cf-icon" aria-hidden="true">' + Art.icon(o.topic) + "</span>" +
       '<span class="cf-place">' + esc(o.place) + "</span>" +
-      (o.suspect ? '<span class="cf-suspect">подозреваемый: <b>' + esc(o.suspect) + "</b>" + (o.role ? ", " + esc(o.role) : "") + "</span>" : "") +
+      (o.suspect ? L('<span class="cf-suspect">подозреваемый: <b>') + esc(o.suspect) + "</b>" + (o.role ? ", " + esc(o.role) : "") + "</span>" : "") +
       (o.note ? '<span class="scene-note">' + esc(o.note) + "</span>" : "") + "</p>" +
       '<p class="story-lead">' + esc(o.story) + "</p>" +
       (o.speaker ? '<p class="cf-speaker">— ' + esc(o.speaker) + "</p>" : "") +
@@ -183,11 +186,11 @@
   function cityStrip(st) {
     const city = Story.city(st, BANK);
     const fixed = city.filter((c) => c.status === "restored").length;
-    const label = { restored: "✓ версия проверена", broken: "✗ версия не сходится", unchecked: "? не проверено" };
+    const label = { restored: L("✓ версия проверена"), broken: L("✗ версия не сходится"), unchecked: L("? не проверено") };
     return (
-      '<section class="card city" aria-label="Доска подозреваемых">' +
-      '<div class="card-head"><h2 class="card-title">Доска подозреваемых</h2>' +
-      '<span class="card-kicker">ПРОВЕРЕНО ' + fixed + " / 5</span></div>" +
+      L('<section class="card city" aria-label="Доска подозреваемых">') +
+      L('<div class="card-head"><h2 class="card-title">Доска подозреваемых</h2>') +
+      '<span class="card-kicker">' + L("ПРОВЕРЕНО {n} / 5", { n: fixed }) + "</span></div>" +
       '<ul class="city-list">' + city.map((c) =>
         '<li class="city-item c-' + c.status + '"><span class="c-icon" aria-hidden="true">' + Art.icon(c.topic) + "</span>" +
         '<span class="c-body"><span class="c-place">' + esc(c.suspect) + '</span><span class="c-role">' + esc(c.role) + " · " + esc(c.place) +
@@ -218,11 +221,11 @@
     const active = caseActive(st);
     const hasProfile = profile.attempts.length > 0;
     const mechanics = [
-      ["TRACE SCANNER", "ищет повторяющиеся ошибки"],
-      ["NEURAL PROFILE", "карта сильных и слабых тем"],
-      ["ERROR AUTOPSY", "шаг, где свернуло рассуждение"],
-      ["SMART INVESTIGATION", "повтор только ошибок"],
-      ["MASTERY TRACKER", "освоение между сессиями"]
+      ["TRACE SCANNER", L("ищет повторяющиеся ошибки")],
+      ["NEURAL PROFILE", L("карта сильных и слабых тем")],
+      ["ERROR AUTOPSY", L("шаг, где свернуло рассуждение")],
+      ["SMART INVESTIGATION", L("повтор только ошибок")],
+      ["MASTERY TRACKER", L("освоение между сессиями")]
     ];
     const caseNo = Math.max(1, profile.casesOpened + (active ? 0 : 1));
     const mainCta = active
@@ -248,7 +251,7 @@
       "</div></div>" +
 
       // 2. Ночь 23:52
-      chapter("01", "Ночь 23:52") +
+      chapter("01", L("Ночь 23:52")) +
       '<div class="b-row b-row-night">' +
       boardItem("b-tower polaroid", -2, 1, "tower", '<div class="photo">' + Art.scene("time") + '</div><span class="caption">' + L("башня «Нейрон»") + "</span>") +
       boardItem("b-n2352 sticky", 3, 2, "n2352", '<span class="hand">' + L("23:52<br>кто был<br>в башне?") + "</span>") +
@@ -256,18 +259,18 @@
       '<div class="b-row b-row-news">' +
       boardItem("b-clip clipping", 1, 3, "clip",
         '<span class="news-name">' + L("ВЕСТНИК НЕЙРОПОЛИСА") + '</span><b class="news-head">' + L("Тайна башни «Нейрон»") + "</b>" +
-        '<span class="news-text">' + L("В 23:52 остановились часы башни. Профессора Игоря Воронова, создателя городской нейросети, нашли в кабинете, запертом изнутри. Камеры отключены, журналы стёрты. У следствия пять подозреваемых и только код, который они оставили.") + "</span>", true) +
+        '<span class="news-text">' + L("В 23:52 остановились часы башни. Профессора Игната Воронова, создателя городской нейросети, нашли в кабинете, запертом изнутри. Камеры отключены, журналы стёрты. У следствия пять подозреваемых и только код, который они оставили.") + "</span>", true) +
       "</div>" +
 
       // 3. Место преступления
-      chapter("02", "Место преступления") +
+      chapter("02", L("Место преступления")) +
       '<div class="b-row b-row-scene">' +
       boardItem("b-nwho sticky", -3, 4, "nwho", '<span class="hand">' + L("кто запер<br>дверь?") + "</span>") +
       boardItem("b-door polaroid", 2, 5, "door", '<div class="photo">' + Art.scene("line1") + '</div><span class="caption">' + L("заперто изнутри") + "</span>") +
       "</div>" +
 
       // 4. Подозреваемые
-      chapter("03", "Подозреваемые") +
+      chapter("03", L("Подозреваемые")) +
       '<div class="b-row b-row-sus">' +
       boardItem("b-sus paper", 0, 6, "sus",
         '<span class="sus-row">' + TOPICS.map((tp) => {
@@ -278,7 +281,7 @@
       "</div>" +
 
       // 5. Как читается ошибка
-      chapter("04", "Каждая ошибка — ложный след") +
+      chapter("04", L("Каждая ошибка — ложный след")) +
       '<div class="b-row b-row-code">' +
       boardItem("b-code index-card", -1.5, 7, "code", '<pre>x = 3\nx = x + 2\n<span class="strike">x == 6</span>  ← ' + L("ложный след") + "</pre>", true) +
       '<p class="b-item b-rev b-explain typed" style="--r:1deg;--i:8">' +
@@ -286,18 +289,18 @@
       "</div>" +
 
       // 6. Карта знаний
-      chapter("05", "Карта знаний") +
+      chapter("05", L("Карта знаний")) +
       '<div class="b-row b-row-map"><div class="b-item b-rev b-map paper" style="--r:0deg;--i:9">' + pin("map") +
       mapCard(hasProfile ? L("Твоя карта знаний") : L("Карта знаний · 5 тем для расследования")) + "</div></div>" +
 
       // 7. Траектория знаний
-      chapter("06", "Как меняются знания") +
+      chapter("06", L("Как меняются знания")) +
       '<div class="b-row b-row-growth"><div class="b-item b-rev b-growth paper" style="--r:0deg;--i:10">' + pin("growth") +
       '<div class="card-head"><h2 class="card-title">' + L("Траектория знаний") + '</h2><span class="card-kicker">MASTERY TRACKER</span></div>' +
       Growth.html(profile.attempts, BANK, { topicName: (tp) => topicName(tp.id) }) + "</div></div>" +
 
       // 8. Механики
-      chapter("07", "Как это устроено") +
+      chapter("07", L("Как это устроено")) +
       '<div class="b-row b-row-mechs"><section class="b-item b-rev b-mechs paper" style="--i:11" aria-label="' + L("Механики") + '">' + pin("mechs") +
       mechanics.map((m, i) =>
         '<article class="b-mech"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] + "</h2><p>" + L(m[1]) + "</p></article>").join("") +
@@ -305,9 +308,9 @@
 
       // 9. Финал: ещё раз к делу
       '<div class="b-row b-row-final"><div class="b-item b-rev b-final folder" style="--r:0.4deg;--i:12">' + pin("final") +
-      '<p class="b-final-t">' + L(active ? "Дело ждёт. Улики не остынут сами." : "Готов взяться за дело?") + "</p>" +
+      '<p class="b-final-t">' + L(active ? L("Дело ждёт. Улики не остынут сами.") : L("Готов взяться за дело?")) + "</p>" +
       '<button type="button" class="btn btn-ghost" data-action="' + (active ? "resume" : "new-case") + '" data-focus="final-cta">' +
-      L(active ? "Возобновить расследование" : "Открыть дело") + " →</button>" +
+      L(active ? L("Возобновить расследование") : L("Открыть дело")) + " →</button>" +
       '<p class="b-honesty">' + L("Анализируются только наблюдаемые ответы. Правильность проверяет код по проверенной базе задач.") + "</p>" +
       "</div></div>" +
 
@@ -359,8 +362,8 @@
       if (sc.kind === "time") {
         body = heading('<span class="sc-time">' + esc(sc.big) + "</span>", "sc-title") +
           '<p class="sc-small">' + esc(sc.small) + "</p>" +
-          '<p class="sc-case">Дело № ' + profile.casesOpened + "</p>" +
-          '<button type="button" class="scroll-hint" data-action="story-next" aria-label="Дальше по сюжету"><span>листай вниз</span><i aria-hidden="true">↓</i></button>';
+          '<p class="sc-case">' + L("Дело № {n}", { n: profile.casesOpened }) + "</p>" +
+          L('<button type="button" class="scroll-hint" data-action="story-next" aria-label="Дальше по сюжету"><span>листай вниз</span><i aria-hidden="true">↓</i></button>');
       } else if (sc.kind === "line") {
         body = '<p class="sc-line">' + esc(sc.text) + "</p>" + (sc.sub ? '<p class="sc-sub">' + esc(sc.sub) + "</p>" : "");
       } else if (sc.kind === "accent") {
@@ -374,10 +377,10 @@
               '<span class="sp-topic">' + esc(t.name) + "</span></li>";
           }).join("") + "</ul>";
       } else if (sc.kind === "task") {
-        body = '<p class="sc-sub sc-lead">Как идёт расследование</p>' +
+        body = L('<p class="sc-sub sc-lead">Как идёт расследование</p>') +
           '<ol class="sc-steps">' + sc.steps.map((x, k) => '<li style="--i:' + k + '">' + esc(x) + "</li>").join("") + "</ol>" +
-          '<div class="actions sc-go"><button type="button" class="btn btn-primary" data-action="begin" data-focus="begin">Выехать на место →</button></div>' +
-          '<p class="micro">Клавиши 1–4 — выбор, Enter — ответ. Подсказки — только по кнопке.</p>';
+          L('<div class="actions sc-go"><button type="button" class="btn btn-primary" data-action="begin" data-focus="begin">Выехать на место →</button></div>') +
+          L('<p class="micro">Клавиши 1–4 — выбор, Enter — ответ. Подсказки — только по кнопке.</p>');
       }
       const art = sc.art ? '<div class="sc-art">' + Art.scene(sc.art) + "</div>" : "";
       return '<div class="scene-block sk-' + sc.kind + (art ? " has-art" : "") + '" data-scene="' + i + '">' + body + art + "</div>";
@@ -385,7 +388,7 @@
     return (
       '<section class="screen briefing story-scroll">' +
       '<span class="thread" aria-hidden="true"><span class="thread-fill"></span></span>' +
-      '<button type="button" class="skip-story" data-action="story-skip">Пропустить сюжет ↓</button>' +
+      L('<button type="button" class="skip-story" data-action="story-skip">Пропустить сюжет ↓</button>') +
       scenes +
       "</section>"
     );
@@ -393,19 +396,19 @@
 
   function verdictHTML(fb, q, st) {
     const ph = engine.getState().phase;
-    const next = ph === "operation" ? "На выезд с дроном →" : ph === "question" ? "Следующая улика →" : "К анализу раунда →";
+    const next = ph === "operation" ? L("На выезд с дроном →") : ph === "question" ? L("Следующая улика →") : L("К анализу раунда →");
     return (
       '<section class="verdict ' + (fb.correct ? "is-right" : "is-wrong") + '" role="status" aria-live="polite">' +
       (fb.correct
-        ? '<div class="verdict-head"><span class="ok-seal" aria-hidden="true">✓</span><h2 class="verdict-title">Верно — улика подтверждена</h2></div>'
-        : '<div class="verdict-head">' + falseStamp(false) + '<h2 class="verdict-title">Верный ответ: ' + esc(q.options[fb.correctOption]) + "</h2></div>" +
+        ? '<div class="verdict-head"><span class="ok-seal" aria-hidden="true">✓</span><h2 class="verdict-title">' + L("Верно — улика подтверждена") + "</h2></div>"
+        : '<div class="verdict-head">' + falseStamp(false) + '<h2 class="verdict-title">' + L("Верный ответ: {a}", { a: esc(q.options[fb.correctOption]) }) + "</h2></div>" +
           (fb.diagnosis ? '<p class="verdict-why">' + esc(fb.diagnosis) + "</p>" : "")) +
       '<p class="verdict-rule">' + esc(fb.explanation) + "</p>" +
-      (fb.correct ? "" : '<p class="micro">Подробный разбор по шагам — в конце раунда, а задача вернётся в повторном расследовании.</p>') +
+      (fb.correct ? "" : L('<p class="micro">Подробный разбор по шагам — в конце раунда, а задача вернётся в повторном расследовании.</p>')) +
       '<div id="viz-area"></div>' +
       '<div class="actions"><button type="button" class="btn btn-primary" data-action="fb-next" data-focus="fb-next">' + next + "</button>" +
       (typeof Viz !== "undefined" && Viz.build(q.code)
-        ? '<button type="button" class="btn btn-ghost" data-action="viz" data-focus="viz" aria-controls="viz-area">▶ Покажи наглядно</button>'
+        ? L('<button type="button" class="btn btn-ghost" data-action="viz" data-focus="viz" aria-controls="viz-area">▶ Покажи наглядно</button>')
         : "") +
       "</div>" +
       "</section>"
@@ -426,7 +429,7 @@
           '<div class="option is-locked' + (right ? " is-right" : "") + (wrong ? " is-wrong" : "") + (sel ? " is-chosen" : "") + '">' +
           '<span class="opt-key" aria-hidden="true">' + (right ? "✓" : wrong ? "✗" : i + 1) + "</span>" +
           '<span class="opt-text">' + esc(opt) + "</span>" +
-          (right ? '<span class="opt-tag">верный ответ</span>' : wrong ? '<span class="opt-tag">твой ответ</span>' : "") +
+          (right ? L('<span class="opt-tag">верный ответ</span>') : wrong ? L('<span class="opt-tag">твой ответ</span>') : "") +
           "</div>"
         );
       }
@@ -444,33 +447,33 @@
       '<section class="screen question">' +
       stageTag(isEvidence ? 1 : 4, st.round.label) +
       '<div class="q-head">' +
-      heading("Улика " + (st.round.qIndex + 1) + ' <span class="of">из ' + st.round.qTotal + "</span>") +
-      '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
+      heading(L("Улика {n}", { n: st.round.qIndex + 1 }) + ' <span class="of">' + L("из {m}", { m: st.round.qTotal }) + "</span>") +
+      L('<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="') + st.round.total +
       '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>" +
       caseFile({ topic: q.topic, icon: loc.icon, place: loc.place, suspect: loc.suspect, role: loc.role, story: q.story,
-        note: q.isRepeat ? "повторный осмотр" : "", extra: adaBlock(Story.ada(st, null, BANK)) }) +
+        note: q.isRepeat ? L("повторный осмотр") : "", extra: adaBlock(Story.ada(st, null, BANK)) }) +
       '<article class="card evidence">' +
-      '<span class="task-label">Улика · что нужно установить</span>' +
+      L('<span class="task-label">Улика · что нужно установить</span>') +
       '<div class="chips">' +
       '<span class="chip chip-topic">' + esc(q.topicName) + "</span>" +
-      '<span class="chip chip-level"><span class="dots" aria-hidden="true">' + levelDots + "</span>Уровень " + q.level + "</span>" +
-      (q.isFresh ? '<span class="chip chip-fresh">✦ Новое задание · по слабой теме</span>' : "") +
-      (q.isRepeat ? '<span class="chip chip-repeat">↻ Повтор · в прошлом раунде ошибка</span>' : "") +
+      '<span class="chip chip-level"><span class="dots" aria-hidden="true">' + levelDots + "</span>" + L("Уровень {n}", { n: q.level }) + "</span>" +
+      (q.isFresh ? L('<span class="chip chip-fresh">✦ Новое задание · по слабой теме</span>') : "") +
+      (q.isRepeat ? L('<span class="chip chip-repeat">↻ Повтор · в прошлом раунде ошибка</span>') : "") +
       "</div>" +
       '<p class="q-text">' + esc(q.text) + "</p>" +
       codeBlock(q.code) +
       "</article>" +
-      '<div class="options" role="group" aria-label="Варианты ответа">' + options + "</div>" +
+      L('<div class="options" role="group" aria-label="Варианты ответа">') + options + "</div>" +
       (fb ? verdictHTML(fb, q, st) : (q.hint
-        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">' + Art.icon("hint") + '</span><p><b>Подсказка.</b> ' + esc(q.hint) + "</p></div>"
+        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">' + Art.icon("hint") + L('</span><p><b>Подсказка.</b> ') + esc(q.hint) + "</p></div>"
         : "") +
       '<div class="actions">' +
       '<button type="button" class="btn btn-primary" data-action="confirm" data-focus="confirm"' + (st.selected === null ? " disabled" : "") +
-      ">Зафиксировать ответ</button>" +
-      (q.hint ? "" : '<button type="button" class="btn btn-ghost" data-action="hint" data-focus="hint">' + Art.icon("hint") + ' Подсказка</button>') +
+      L(">Зафиксировать ответ</button>") +
+      (q.hint ? "" : '<button type="button" class="btn btn-ghost" data-action="hint" data-focus="hint">' + Art.icon("hint") + L(' Подсказка</button>')) +
       "</div>" +
-      '<p class="micro">Ответ проверится сразу<span class="kbd-only"> · клавиши 1–' + q.options.length + ", Enter</span></p>") +
+      L('<p class="micro">Ответ проверится сразу<span class="kbd-only"> · клавиши 1–') + q.options.length + ", Enter</span></p>") +
       "</section>"
     );
   }
@@ -479,11 +482,11 @@
   function opsSummary(r) {
     if (!r.ops || !r.ops.length) return "";
     const first = r.ops.filter((o) => o.firstTry).length;
-    return '<h3 class="sub">Выезды на место · программы для дрона</h3><ul class="op-sum">' + r.ops.map((o) => {
+    return L('<h3 class="sub">Выезды на место · программы для дрона</h3><ul class="op-sum">') + r.ops.map((o) => {
       const l = Levels.byId(o.id);
       return '<li class="' + (o.firstTry ? "ok" : o.skipped ? "skip" : "warn") + '"><span>' + (l ? Art.icon(l.topic) + " " + esc(l.title) : esc(o.id)) + "</span><span>" +
-        (o.skipped ? "пропущено" : o.firstTry ? "с первого запуска" : o.revealed ? "по эталону" : "запусков: " + o.runs) + "</span></li>";
-    }).join("") + '</ul><p class="micro">С первого запуска: ' + first + " из " + r.ops.length + ". Это учитывается в освоении темы.</p>";
+        (o.skipped ? L("пропущено") : o.firstTry ? L("с первого запуска") : o.revealed ? L("по эталону") : L("запусков: {n}", { n: o.runs })) + "</span></li>";
+    }).join("") + '</ul><p class="micro">' + L("С первого запуска: {n} из {m}. Это учитывается в освоении темы.", { n: first, m: r.ops.length }) + "</p>";
   }
 
   function analysisView(st) {
@@ -491,21 +494,21 @@
     const key = st.caseNumber + ":" + r.number;
     if (!scanned[key]) {
       const steps = [
-        "Сопоставляю ответы с проверенной базой",
-        "Ищу повторяющиеся заблуждения",
-        "Сравниваю время ответов и смены выбора",
-        "Обновляю нейропрофиль"
+        L("Сопоставляю ответы с проверенной базой"),
+        L("Ищу повторяющиеся заблуждения"),
+        L("Сравниваю время ответов и смены выбора"),
+        L("Обновляю нейропрофиль")
       ];
       return (
         '<section class="screen analysis">' +
         stageTag(2, r.label) +
-        heading("Анализ раунда") +
+        heading(L("Анализ раунда")) +
         '<div class="card scanner" aria-busy="true">' +
         '<div class="scanner-visual" aria-hidden="true"><span class="scan-beam"></span>' +
         Array.from({ length: 24 }, (_, i) => '<i style="--i:' + i + '"></i>').join("") + "</div>" +
         '<ol class="scan-steps">' + steps.map((s) => "<li>" + s + "</li>").join("") + "</ol>" +
         "</div>" +
-        '<div class="actions"><button type="button" class="btn btn-ghost" data-action="skip-scan" data-focus="skip-scan">Показать результат</button></div>' +
+        L('<div class="actions"><button type="button" class="btn btn-ghost" data-action="skip-scan" data-focus="skip-scan">Показать результат</button></div>') +
         "</section>"
       );
     }
@@ -527,42 +530,44 @@
     const patternHtml = patterns.length
       ? '<ul class="patterns">' + patterns.map((p) =>
           '<li class="pattern p-' + p.kind + '"><span class="p-sev" aria-hidden="true"></span><div><h3>' + esc(p.title) +
-          "</h3><p>" + esc(p.text) + '</p><p class="p-evidence">Улики: ' +
+          "</h3><p>" + esc(p.text) + '</p><p class="p-evidence">' + L("Улики:") + " " +
           p.evidence.map((id) => "<code>" + esc(id.toUpperCase()) + "</code>").join(" ") + "</p></div></li>").join("") +
         "</ul>"
-      : '<p class="empty">Закономерностей в ошибках не найдено' + (errors ? " — ошибки единичные." : " — ошибок нет.") + "</p>";
+      : '<p class="empty">' + (errors ? L("Закономерностей в ошибках не найдено — ошибки единичные.") : L("Закономерностей в ошибках не найдено — ошибок нет.")) + "</p>";
 
     return (
       '<section class="screen analysis">' +
       stageTag(2, r.label) +
-      heading("Анализ: раскрыто " + r.correct + " из " + r.total) +
+      heading(L("Анализ: раскрыто {n} из {m}", { n: r.correct, m: r.total })) +
       adaBlock(Story.ada(st, patterns, BANK)) +
       cityStrip(st) +
       '<div class="grid-2">' +
-      '<section class="card score-card" aria-label="Результат раунда">' +
+      L('<section class="card score-card" aria-label="Результат раунда">') +
       '<div class="score-row">' + scoreRing(r.correct, r.total) +
-      '<div><p class="score-big">' + (errors ? errors + " " + plural(errors, "ошибка", "ошибки", "ошибок") + " — " + plural(errors, "это след", "это следы", "это следы") : "Чистый раунд") + "</p>" +
-      '<p class="muted">' + (errors ? "Каждая ошибка указывает на конкретное заблуждение. Разберём их по шагам." : "Все ответы совпали с проверенной базой.") + "</p></div></div>" +
+      '<div><p class="score-big">' + (errors ? errors + " " + plural(errors, L("ошибка"), L("ошибки"), L("ошибок")) + " — " + plural(errors, L("это след"), L("это следы"), L("это следы")) : L("Чистый раунд")) + "</p>" +
+      '<p class="muted">' + (errors ? L("Каждая ошибка указывает на конкретное заблуждение. Разберём их по шагам.") : L("Все ответы совпали с проверенной базой.")) + "</p></div></div>" +
       '<ul class="bars">' + bars + "</ul>" +
       opsSummary(r) +
       "</section>" +
-      mapCard("Карта знаний после раунда", { highlight: wrongTopics }) +
+      mapCard(L("Карта знаний после раунда"), { highlight: wrongTopics }) +
       "</div>" +
-      '<section class="card" aria-label="Найденные закономерности">' +
-      '<div class="card-head"><h2 class="card-title">Найденные закономерности</h2><span class="card-kicker">TRACE SCANNER</span></div>' +
+      L('<section class="card" aria-label="Найденные закономерности">') +
+      L('<div class="card-head"><h2 class="card-title">Найденные закономерности</h2><span class="card-kicker">TRACE SCANNER</span></div>') +
       patternHtml +
-      '<p class="micro">Выводы основаны только на ответах, времени, сменах выбора и подсказках.</p>' +
+      L('<p class="micro">Выводы основаны только на ответах, времени, сменах выбора и подсказках.</p>') +
       "</section>" +
       (plan
-        ? '<section class="card plan"><span class="card-kicker">SMART INVESTIGATION</span><p>Дальше: разбор ' + errors + " " +
-          plural(errors, "ошибки", "ошибок", "ошибок") + ", затем повторное расследование — <b>" + plan.repeat + " " +
-          plural(plan.repeat, "задача", "задачи", "задач") + " на повтор</b>" +
-          (plan.fresh ? " и <b>" + plan.fresh + " " + plural(plan.fresh, "новое задание", "новых задания", "новых заданий") + "</b> по слабым темам" : "") +
-          ". Верно решённые задачи не повторяются.</p></section>"
+        ? '<section class="card plan"><span class="card-kicker">SMART INVESTIGATION</span><p>' +
+          L("Дальше: разбор {e}, затем повторное расследование — {r}", {
+            e: errors + " " + plural(errors, L("ошибки"), L("ошибок"), L("ошибок")),
+            r: "<b>" + L("{n} на повтор", { n: plan.repeat + " " + plural(plan.repeat, L("задача"), L("задачи"), L("задач")) }) + "</b>"
+          }) +
+          (plan.fresh ? " " + L("и {n} по слабым темам", { n: "<b>" + plan.fresh + " " + plural(plan.fresh, L("новое задание"), L("новых задания"), L("новых заданий")) + "</b>" }) : "") +
+          ". " + L("Верно решённые задачи не повторяются.") + "</p></section>"
         : "") +
       '<div class="actions">' +
       '<button type="button" class="btn btn-primary" data-action="proceed" data-focus="proceed">' +
-      (errors ? "Начать разбор ошибок" : "Закрыть дело") + "</button>" +
+      (errors ? L("Начать разбор ошибок") : L("Закрыть дело")) + "</button>" +
       "</div>" +
       "</section>"
     );
@@ -577,51 +582,51 @@
       const cls = i < a.diagnosis.failedStep ? "ok" : i === a.diagnosis.failedStep ? "fail" : "rest";
       const mark = cls === "ok" ? "✓" : cls === "fail" ? "!" : String(i + 1);
       return '<li class="step step-' + cls + '"><span class="step-mark" aria-hidden="true">' + mark + "</span><div><p>" + esc(s) + "</p>" +
-        (cls === "fail" ? '<p class="step-note">Здесь твой ответ разошёлся с верным ходом рассуждения.</p>' : "") +
+        (cls === "fail" ? L('<p class="step-note">Здесь твой ответ разошёлся с верным ходом рассуждения.</p>') : "") +
         "</div></li>";
     }).join("");
 
     const source = !ex
-      ? '<p class="source">Формирую разбор…</p>'
-      : '<p class="source">Источник: ' + (ex.source === "llm" ? "ИИ-разбор на основе проверенной базы" : "проверенная база NEUROTRACE") +
-        (ex.fallback ? " (ИИ недоступен — показан разбор из базы)" : "") + "</p>";
+      ? L('<p class="source">Формирую разбор…</p>')
+      : '<p class="source">' + L("Источник: {src}", { src: ex.source === "llm" ? L("ИИ-разбор на основе проверенной базы") : L("проверенная база NEUROTRACE") }) +
+        (ex.fallback ? " " + L("(ИИ недоступен — показан разбор из базы)") : "") + "</p>";
 
     return (
       '<section class="screen autopsy">' +
-      stageTag(3, "ошибка " + (a.index + 1) + " из " + a.total) +
-      heading("Разбор ошибки: " + esc(LOCATIONS[q.topic].place)) +
+      stageTag(3, L("ошибка {n} из {m}", { n: a.index + 1, m: a.total })) +
+      heading(L("Разбор ошибки: {place}", { place: esc(LOCATIONS[q.topic].place) })) +
       adaBlock(Story.ada(st, null, BANK)) +
       '<article class="card evidence">' +
-      '<div class="chips"><span class="chip chip-topic">' + esc(q.topicName) + '</span><span class="chip">Улика ' + esc(q.id.toUpperCase()) + "</span>" +
-      (a.timesWrong > 1 ? '<span class="chip chip-repeat">Ошибка повторяется ' + a.timesWrong + "-й раз</span>" : "") +
+      '<div class="chips"><span class="chip chip-topic">' + esc(q.topicName) + L('</span><span class="chip">Улика ') + esc(q.id.toUpperCase()) + "</span>" +
+      (a.timesWrong > 1 ? '<span class="chip chip-repeat">' + L("Ошибка повторяется {n}-й раз", { n: a.timesWrong }) + "</span>" : "") +
       "</div>" +
       '<p class="q-text">' + esc(q.text) + "</p>" + codeBlock(q.code) +
       '<div class="compare">' +
-      '<div class="cmp cmp-bad">' + falseStamp(false) + '<span class="cmp-label">Твой ответ</span><span class="cmp-val">' + esc(q.options[a.chosen]) + "</span></div>" +
-      '<div class="cmp cmp-ok"><span class="cmp-label">✓ Верный ответ</span><span class="cmp-val">' + esc(q.options[a.correctOption]) + "</span></div>" +
+      '<div class="cmp cmp-bad">' + falseStamp(false) + L('<span class="cmp-label">Твой ответ</span><span class="cmp-val">') + esc(q.options[a.chosen]) + "</span></div>" +
+      L('<div class="cmp cmp-ok"><span class="cmp-label">✓ Верный ответ</span><span class="cmp-val">') + esc(q.options[a.correctOption]) + "</span></div>" +
       "</div></article>" +
       '<div class="grid-2">' +
-      '<section class="card" aria-label="Где свернуло рассуждение"><div class="card-head"><h2 class="card-title">Где свернуло рассуждение</h2><span class="card-kicker">ERROR AUTOPSY</span></div>' +
+      L('<section class="card" aria-label="Где свернуло рассуждение"><div class="card-head"><h2 class="card-title">Где свернуло рассуждение</h2><span class="card-kicker">ERROR AUTOPSY</span></div>') +
       '<ol class="steps">' + steps + "</ol></section>" +
       '<div class="stack">' +
-      '<section class="card diag" aria-label="Возможная причина"><h2 class="card-title">Возможная причина</h2>' +
+      L('<section class="card diag" aria-label="Возможная причина"><h2 class="card-title">Возможная причина</h2>') +
       (ex
         ? '<p class="mis-chip">' + esc(ex.misconceptionTitle) + "</p><p>" + esc(ex.diagnosis) + "</p>" +
           (ex.aiText ? '<p class="ai-text">' + esc(ex.aiText) + "</p>" : "")
         : '<div class="skeleton"></div><div class="skeleton short"></div>') +
       source + "</section>" +
       (ex && ex.analogy
-        ? '<section class="card analogy"><h2 class="card-title">Бытовая аналогия</h2><p>' + esc(ex.analogy) + "</p></section>"
+        ? L('<section class="card analogy"><h2 class="card-title">Бытовая аналогия</h2><p>') + esc(ex.analogy) + "</p></section>"
         : "") +
-      '<section class="card"><h2 class="card-title">Правило</h2><p>' + esc(a.explanation) + "</p>" +
+      L('<section class="card"><h2 class="card-title">Правило</h2><p>') + esc(a.explanation) + "</p>" +
       (openedHints[key]
-        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">' + Art.icon("hint") + '</span><p><b>Подсказка.</b> ' + esc(a.hint) + "</p></div>"
-        : '<button type="button" class="btn btn-ghost btn-sm" data-action="autopsy-hint" data-focus="autopsy-hint">' + Art.icon("hint") + ' Показать подсказку</button>') +
+        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">' + Art.icon("hint") + L('</span><p><b>Подсказка.</b> ') + esc(a.hint) + "</p></div>"
+        : '<button type="button" class="btn btn-ghost btn-sm" data-action="autopsy-hint" data-focus="autopsy-hint">' + Art.icon("hint") + L(' Показать подсказку</button>')) +
       "</section>" +
       "</div></div>" +
-      '<p class="micro">Эта задача вернётся в повторном расследовании.</p>' +
+      L('<p class="micro">Эта задача вернётся в повторном расследовании.</p>') +
       '<div class="actions"><button type="button" class="btn btn-primary" data-action="proceed" data-focus="proceed">' +
-      (a.index + 1 < a.total ? "Следующая ошибка" : "Начать повторное расследование") + "</button></div>" +
+      (a.index + 1 < a.total ? L("Следующая ошибка") : L("Начать повторное расследование")) + "</button></div>" +
       "</section>"
     );
   }
@@ -636,29 +641,29 @@
       '<section class="screen closed">' +
       stageTag(5) +
       '<div class="closed-hero">' +
-      heading("Дело № " + profile.casesOpened + " закрыто", "closed-title") +
+      heading(L("Дело № {n} закрыто", { n: profile.casesOpened }), "closed-title") +
       '<ol class="final-clues">' + Story.FINAL_CLUES.map((c, i) => '<li style="--i:' + i + '">' + esc(c) + "</li>").join("") + "</ol>" +
       '<p class="killer" style="--i:' + Story.FINAL_CLUES.length + '">' +
       '<span class="killer-art">' + Art.portrait(TOPICS.find((t) => LOCATIONS[t.id].suspect === Story.KILLER).id, "is-killer") + "</span>" +
-      '<span class="killer-label">Убийца</span>' +
-      '<span class="killer-name">' + esc(Story.KILLER) + '</span><span class="stamp" aria-hidden="true">виновна</span></p>' +
+      L('<span class="killer-label">Убийца</span>') +
+      '<span class="killer-name">' + esc(Story.KILLER) + L('</span><span class="stamp" aria-hidden="true">виновна</span></p>') +
       '<p class="final-motive" style="--i:' + (Story.FINAL_CLUES.length + 1) + '">' + esc(Story.MOTIVE) + " " + esc(Story.finaleSummary(st)) + "</p>" +
       '<p class="sr-only">' + esc(Story.finale(st, BANK)) + "</p>" +
       "</div>" +
       cityStrip(st) +
       '<div class="grid-2">' +
-      '<section class="card"><div class="card-head"><h2 class="card-title">Журнал расследования</h2><span class="card-kicker">MASTERY TRACKER</span></div>' +
+      L('<section class="card"><div class="card-head"><h2 class="card-title">Журнал расследования</h2><span class="card-kicker">MASTERY TRACKER</span></div>') +
       '<ol class="journal">' + journal + "</ol>" +
       (stats.length
-        ? '<h3 class="sub">Заблуждения этого дела</h3><ul class="mis-list">' + stats.map((m) =>
+        ? L('<h3 class="sub">Заблуждения этого дела</h3><ul class="mis-list">') + stats.map((m) =>
             '<li><span class="' + (m.resolved ? "ok" : "bad") + '">' + (m.resolved ? "✓" : "✗") + "</span> " + esc(m.title) + "</li>").join("") + "</ul>"
         : "") +
-      '<p class="muted">Ошибок найдено и исправлено: ' + fixed + ".</p>" +
+      '<p class="muted">' + L("Ошибок найдено и исправлено: {n}.", { n: fixed }) + "</p>" +
       "</section>" +
-      mapCard("Карта знаний") +
+      mapCard(L("Карта знаний")) +
       "</div>" +
-      '<div class="actions"><button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">Новое дело</button>' +
-      '<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="closed-profile">Нейропрофиль</button></div>' +
+      L('<div class="actions"><button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">Новое дело</button>') +
+      L('<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="closed-profile">Нейропрофиль</button></div>') +
       "</section>"
     );
   }
@@ -675,41 +680,41 @@
       '<li class="mt-row"><span class="mt-name">' + esc(t.name) + "</span>" +
       '<span class="bar"><span style="width:' + t.mastery + "%;background:" + KnowledgeMap.COLORS[t.status] + '"></span></span>' +
       '<span class="mt-val">' + (t.status === "unseen" ? "—" : t.mastery + "%") + "</span>" +
-      '<span class="mt-status">' + KnowledgeMap.STATUS_TEXT[t.status] + (t.attempts ? " · верно " + t.correct + " из " + t.attempts : "") + "</span></li>").join("");
+      '<span class="mt-status">' + KnowledgeMap.STATUS_TEXT[t.status] + (t.attempts ? " · " + L("верно {n} из {m}", { n: t.correct, m: t.attempts }) : "") + "</span></li>").join("");
 
     return (
       '<section class="screen profile">' +
       '<p class="stage-tag"><span class="stage-dot"></span>NEURAL PROFILE</p>' +
-      heading("Нейропрофиль") +
+      heading(L("Нейропрофиль")) +
       '<div class="stats">' +
-      '<div class="stat"><b>' + profile.casesOpened + "</b><span>дел открыто</span></div>" +
-      '<div class="stat"><b>' + profile.casesClosed + "</b><span>дел закрыто</span></div>" +
-      '<div class="stat"><b>' + all.length + "</b><span>ответов</span></div>" +
-      '<div class="stat"><b>' + profile.attempts.filter((a) => a.kind === "op").length + "</b><span>программ для дрона</span></div>" +
-      '<div class="stat"><b>' + (all.length ? Math.round((correct / all.length) * 100) : 0) + "%</b><span>точность</span></div>" +
+      '<div class="stat"><b>' + profile.casesOpened + L("</b><span>дел открыто</span></div>") +
+      '<div class="stat"><b>' + profile.casesClosed + L("</b><span>дел закрыто</span></div>") +
+      '<div class="stat"><b>' + all.length + L("</b><span>ответов</span></div>") +
+      '<div class="stat"><b>' + profile.attempts.filter((a) => a.kind === "op").length + L("</b><span>программ для дрона</span></div>") +
+      '<div class="stat"><b>' + (all.length ? Math.round((correct / all.length) * 100) : 0) + L("%</b><span>точность</span></div>") +
       "</div>" +
       '<section class="card growth-card" aria-label="' + L("Траектория знаний") + '"><div class="card-head"><h2 class="card-title">' + L("Траектория знаний") +
       '</h2><span class="card-kicker">MASTERY TRACKER</span></div>' + Growth.html(profile.attempts, BANK, { topicName: (tp) => topicName(tp.id) }) + "</section>" +
-      '<div class="grid-2">' + mapCard("Карта знаний") +
-      '<section class="card" aria-label="Освоение тем"><div class="card-head"><h2 class="card-title">Освоение тем</h2><span class="card-kicker">MASTERY TRACKER</span></div>' +
+      '<div class="grid-2">' + mapCard(L("Карта знаний")) +
+      L('<section class="card" aria-label="Освоение тем"><div class="card-head"><h2 class="card-title">Освоение тем</h2><span class="card-kicker">MASTERY TRACKER</span></div>') +
       '<ul class="mastery">' + rows + "</ul>" +
       (weakest && weakest.status !== "mastered"
-        ? '<p class="focus-note">Фокус: <b>' + esc(weakest.name) + "</b> — здесь освоение ниже всего.</p>"
+        ? L('<p class="focus-note">Фокус: <b>') + esc(weakest.name) + L("</b> — здесь освоение ниже всего.</p>")
         : "") +
-      '<p class="micro">Верный ответ поднимает освоение на половину оставшегося пути (с подсказкой — на четверть), ошибка снижает вдвое.</p>' +
+      L('<p class="micro">Верный ответ поднимает освоение на половину оставшегося пути (с подсказкой — на четверть), ошибка снижает вдвое.</p>') +
       "</section></div>" +
-      '<section class="card" aria-label="Заблуждения за всё время"><div class="card-head"><h2 class="card-title">Заблуждения за всё время</h2><span class="card-kicker">TRACE SCANNER</span></div>' +
+      L('<section class="card" aria-label="Заблуждения за всё время"><div class="card-head"><h2 class="card-title">Заблуждения за всё время</h2><span class="card-kicker">TRACE SCANNER</span></div>') +
       (stats.length
         ? '<ul class="mis-table">' + stats.map((x) =>
             '<li><span class="mis-count">' + x.count + "×</span><span>" + esc(x.title) + '</span><span class="' +
-            (x.resolved ? "ok" : "bad") + '">' + (x.resolved ? "✓ исправлено" : "✗ активно") + "</span></li>").join("") + "</ul>"
-        : '<p class="empty">Пока нет данных — открой первое дело.</p>') +
+            (x.resolved ? "ok" : "bad") + '">' + (x.resolved ? L("✓ исправлено") : L("✗ активно")) + "</span></li>").join("") + "</ul>"
+        : L('<p class="empty">Пока нет данных — открой первое дело.</p>')) +
       "</section>" +
       '<div class="actions">' +
-      (active ? resumeButton(st, "pf-go") : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="pf-go">Открыть дело</button>') +
-      (all.length ? '<button type="button" class="btn btn-danger" data-action="reset-profile" data-focus="reset">Сбросить профиль</button>' : "") +
+      (active ? resumeButton(st, "pf-go") : L('<button type="button" class="btn btn-primary" data-action="new-case" data-focus="pf-go">Открыть дело</button>')) +
+      (all.length ? L('<button type="button" class="btn btn-danger" data-action="reset-profile" data-focus="reset">Сбросить профиль</button>') : "") +
       "</div>" +
-      '<p class="honesty">Данные хранятся только в этом браузере (LocalStorage) и никуда не отправляются.</p>' +
+      L('<p class="honesty">Данные хранятся только в этом браузере (LocalStorage) и никуда не отправляются.</p>') +
       "</section>"
     );
   }
@@ -726,17 +731,49 @@
       '<span class="st-n" aria-hidden="true">' + (i < cur ? "✓" : i + 1) + '</span><span class="st-label">' + s[0] + "</span></li>").join("");
   }
 
+  // Статичные надписи страницы и переключатель языка
+  function applyStatic() {
+    document.documentElement.lang = I18N.get();
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      if (!el.hasAttribute("data-ru")) el.setAttribute("data-ru", el.textContent);
+      el.textContent = L(el.getAttribute("data-ru"));
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+      el.setAttribute("aria-label", L(el.getAttribute("data-i18n-aria")));
+    });
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc) {
+      if (!desc.hasAttribute("data-ru")) desc.setAttribute("data-ru", desc.content);
+      desc.content = L(desc.getAttribute("data-ru"));
+    }
+    const sw = $("#lang-switch");
+    if (sw) {
+      sw.innerHTML = I18N.LANGS.map((l) =>
+        '<button type="button" class="lang-btn' + (l.id === I18N.get() ? " is-active" : "") + '" data-lang="' + l.id +
+        '" lang="' + l.html + '" aria-pressed="' + (l.id === I18N.get()) + '" title="' + l.name + '">' + l.label + "</button>").join("");
+    }
+  }
+
+  // Смена языка: сохраняем выбор и перезагружаем страницу — дело и профиль хранятся в браузере
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest(".lang-btn");
+    if (!b || b.classList.contains("is-active")) return;
+    I18N.set(b.getAttribute("data-lang"));
+    document.body.classList.add("is-switching");
+    setTimeout(() => location.reload(), 180);
+  });
+
   function renderChrome() {
     $("#nav-case").classList.toggle("is-active", view === "case");
     $("#nav-profile").classList.toggle("is-active", view === "profile");
     const chip = $("#ai-chip");
     if (AI.isConnected()) {
-      chip.textContent = "ИИ-разбор подключён";
+      chip.textContent = L("ИИ-разбор подключён");
       chip.className = "ai-chip is-on";
     } else {
-      chip.textContent = "ИИ: локальная база";
+      chip.textContent = L("ИИ: локальная база");
       chip.className = "ai-chip";
-      chip.title = "Серверная функция ИИ не подключена — разборы берутся из проверенной базы";
+      chip.title = L("Серверная функция ИИ не подключена — разборы берутся из проверенной базы");
     }
   }
 
@@ -918,18 +955,18 @@
     if (st.phase === "analysis") {
       const key = st.caseNumber + ":" + st.lastRound.number;
       if (!scanned[key]) runScan(key);
-      else announce("Раскрыто улик: " + st.lastRound.correct + " из " + st.lastRound.total);
+      else announce(L("Раскрыто улик: {n} из {m}", { n: st.lastRound.correct, m: st.lastRound.total }));
     } else if (st.phase === "autopsy") {
       loadExplanation(st);
     } else if (st.phase === "closed") {
-      announce("Дело закрыто.");
+      announce(L("Дело закрыто."));
     }
   }
 
   function runScan(key) {
     const items = document.querySelectorAll(".scan-steps li");
     const delay = reduceMotion() ? 0 : 420;
-    announce("Анализирую ответы…");
+    announce(L("Анализирую ответы…"));
     items.forEach((li, i) => {
       scanTimers.push(setTimeout(() => li.classList.add("done"), delay * (i + 1)));
     });
@@ -956,7 +993,7 @@
       const cur = engine.getState();
       if (view === "case" && cur.phase === "autopsy" && cur.autopsy.question.id === a.question.id) {
         render();
-        announce("Возможная причина: " + res.diagnosis);
+        announce(L("Возможная причина: {text}", { text: res.diagnosis }));
       }
     });
   }
@@ -1020,7 +1057,7 @@
     area.innerHTML = Viz.html(q.options[feedback.correctOption], built);
     Viz.play(area.firstElementChild, built);
     const btn = document.querySelector('[data-action="viz"]');
-    if (btn) btn.textContent = "⟲ Показать ещё раз";
+    if (btn) btn.textContent = L("⟲ Показать ещё раз");
     area.firstElementChild.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
   }
 
@@ -1051,11 +1088,11 @@
     if (reduceMotion() || dossierBusy) { then(); return; }
     dossierBusy = true;
     const lines = [
-      ["Дело", "№ " + caseNo],
-      ["Объект", "проф. И. Воронов"],
-      ["Место", "башня «Нейрон», 23:52"],
-      ["Подозреваемых", "5"],
-      ["Статус", status]
+      [L("Дело"), "№ " + caseNo],
+      [L("Объект"), L("проф. И. Воронов")],
+      [L("Место"), L("башня «Нейрон», 23:52")],
+      [L("Подозреваемых"), "5"],
+      [L("Статус"), status]
     ];
     const el = document.createElement("div");
     el.className = "dossier";
@@ -1069,9 +1106,9 @@
       '<span class="ds-bars"><i></i><i></i><i></i></span>' +
       "</div>" +
       '<div class="ds-cover">' +
-      '<div class="ds-front"><span class="ds-tab">ДЕЛО № ' + caseNo + " · ВОРОНОВ</span>" +
-      '<span class="ds-title">Дело № ' + caseNo + '</span><span class="ds-sub">Нейрополис · отдел расследований</span>' +
-      '<span class="ds-stamp">секретно</span><span class="ds-string"></span></div>' +
+      '<div class="ds-front"><span class="ds-tab">' + L("ДЕЛО № {n} · ВОРОНОВ", { n: caseNo }) + "</span>" +
+      '<span class="ds-title">' + L("Дело № {n}", { n: caseNo }) + '</span><span class="ds-sub">' + L("Нейрополис · отдел расследований") + "</span>" +
+      L('<span class="ds-stamp">секретно</span><span class="ds-string"></span></div>') +
       '<div class="ds-back"><span class="ds-pocket"></span></div>' +
       "</div></div></div>";
     document.body.appendChild(el);
@@ -1094,8 +1131,8 @@
 
   function openNewCase() {
     if (caseActive(engine.getState()) &&
-        !window.confirm("Текущее дело не завершено. Открыть новое? Уже данные ответы останутся в нейропрофиле.")) return;
-    dossier(profile.casesOpened + 1, "открыто", startNewCase);
+        !window.confirm(L("Текущее дело не завершено. Открыть новое? Уже данные ответы останутся в нейропрофиле."))) return;
+    dossier(profile.casesOpened + 1, L("открыто"), startNewCase);
   }
 
   function startNewCase() {
@@ -1147,7 +1184,7 @@
         act(() => { view = caseActive(engine.getState()) || briefing ? "case" : "home"; });
         break;
       case "nav-profile": act(() => { view = "profile"; }); break;
-      case "resume": dossier(profile.casesOpened, "в работе", () => act(() => { view = "case"; })); break;
+      case "resume": dossier(profile.casesOpened, L("в работе"), () => act(() => { view = "case"; })); break;
       case "new-case": openNewCase(); break;
       case "begin": act(() => { briefing = false; }); break;
       case "story-next": scrollToScene(document.querySelector('.scene-block[data-scene="1"]')); break;
@@ -1179,7 +1216,7 @@
         break;
       }
       case "reset-profile":
-        if (window.confirm("Удалить нейропрофиль и текущее дело из этого браузера?")) {
+        if (window.confirm(L("Удалить нейропрофиль и текущее дело из этого браузера?"))) {
           Store.clear();
           window.location.reload();
         }
@@ -1240,6 +1277,7 @@
     onSkip() { act(proceed); }
   });
 
-  $("#build").textContent = "сборка " + VERSION;
+  $("#build").textContent = L("сборка {v}", { v: VERSION });
+  applyStatic();
   render();
 })();

@@ -17,8 +17,10 @@ const I18N = (function () {
   const dict = { kk: {}, en: {} };
   const content = { kk: {}, en: {} };
   let lang = "ru";
-  try {
-    const saved = typeof localStorage !== "undefined" && localStorage.getItem(KEY);
+  const forced = typeof window !== "undefined" && window.NT_FORCE_LANG;
+  if (forced) lang = forced;
+  else try {
+    const saved = typeof window !== "undefined" && window.localStorage && window.localStorage.getItem(KEY);
     if (saved && LANGS.some((l) => l.id === saved)) lang = saved;
   } catch (e) { /* без хранилища — русский */ }
 
@@ -75,5 +77,8 @@ const I18N = (function () {
 
   return { t, plural, add, addContent, localize, get, set, LANGS };
 })();
+
+// Короткое имя для всего кода: L("Открыть дело")
+function L(s, vars) { return I18N.t(s, vars); }
 
 if (typeof module !== "undefined" && module.exports) module.exports = I18N;

@@ -50,6 +50,7 @@ const AI = (function () {
         signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           type: "explain",
+          lang: typeof I18N !== "undefined" ? I18N.get() : "ru", // язык ответа: kk | ru | en
           topic: q.topicName,
           question: q.text,
           code: q.code,
@@ -64,7 +65,7 @@ const AI = (function () {
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       if (!data || typeof data.explanation !== "string" || !data.explanation.trim()) {
-        throw new Error("пустой ответ");
+        throw new Error(L("пустой ответ"));
       }
       return Object.assign({}, base, {
         source: "llm",

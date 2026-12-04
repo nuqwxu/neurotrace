@@ -13,7 +13,7 @@
 const OpsUI = (function () {
   "use strict";
 
-  const SPEEDS = [["медленно", 700], ["нормально", 340], ["быстро", 120], ["мгновенно", 0]];
+  const SPEEDS = [[L("медленно"), 700], [L("нормально"), 340], [L("быстро"), 120], [L("мгновенно"), 0]];
   const LH = 22;      // высота строки редактора, px
   const PAD = 12;     // внутренний отступ редактора, px
   const REVEAL_AFTER = 3; // после стольких неудачных запусков можно открыть эталон
@@ -88,13 +88,13 @@ const OpsUI = (function () {
   }
 
   function describe(world) {
-    return "Участок " + world.w + " на " + world.h + ". Дрон в клетке (" + world.drone.x + ", " + world.drone.y + ").";
+    return L("Участок {w} на {h}. Дрон в клетке ({x}, {y}).", { w: world.w, h: world.h, x: world.drone.x, y: world.drone.y });
   }
 
   // Панель символов для телефона: Tab, скобки и двоеточие на экранной клавиатуре спрятаны глубоко
-  const CODE_KEYS = [["⇥", "    ", "Отступ"], ["(", "("], [")", ")"], [":", ":"], ["=", " = "], ["_", "_"], ["[", "["], ["]", "]"], ["+", " + "], ["↵", "\n", "Новая строка"]];
+  const CODE_KEYS = [["⇥", "    ", L("Отступ")], ["(", "("], [")", ")"], [":", ":"], ["=", " = "], ["_", "_"], ["[", "["], ["]", "]"], ["+", " + "], ["↵", "\n", L("Новая строка")]];
   function keysHTML() {
-    return '<div class="code-keys" id="op-keys" role="toolbar" aria-label="Символы для кода">' + CODE_KEYS.map((k) =>
+    return L('<div class="code-keys" id="op-keys" role="toolbar" aria-label="Символы для кода">') + CODE_KEYS.map((k) =>
       '<button type="button" class="code-key" data-key="' + ctx.esc(k[1]) + '"' + (k[2] ? ' aria-label="' + k[2] + '"' : "") + ">" + ctx.esc(k[0]) + "</button>").join("") + "</div>";
   }
 
@@ -108,50 +108,50 @@ const OpsUI = (function () {
     const loc = ctx.locations[l.topic];
     return (
       '<section class="screen ops">' +
-      ctx.stageTag(1, st.round.label + (st.round.opTotal > 1 ? " · выезд " + (st.round.opIndex + 1) + " из " + st.round.opTotal : " · выезд дрона")) +
+      ctx.stageTag(1, st.round.label + " · " + (st.round.opTotal > 1 ? L("выезд {n} из {m}", { n: st.round.opIndex + 1, m: st.round.opTotal }) : L("выезд дрона"))) +
       '<div class="q-head">' +
-      ctx.heading("Выезд на место: " + ctx.esc(l.title)) +
-      '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
+      ctx.heading(L("Выезд на место: {title}", { title: ctx.esc(l.title) })) +
+      L('<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="') + st.round.total +
       '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>" +
-      ctx.caseFile({ topic: l.topic, icon: loc.icon, place: l.place, suspect: loc.suspect, role: loc.role, story: l.story, speaker: "Ада, аналитик" }) +
+      ctx.caseFile({ topic: l.topic, icon: loc.icon, place: l.place, suspect: loc.suspect, role: loc.role, story: l.story, speaker: L("Ада, аналитик") }) +
       '<div class="ops-grid">' +
-      '<section class="card ops-code" aria-label="Программа для дрона">' +
-      '<div class="task-line"><span class="task-label">Задание · закрепление темы «' + ctx.esc(op.topicName) + "»</span>" +
+      L('<section class="card ops-code" aria-label="Программа для дрона">') +
+      L('<div class="task-line"><span class="task-label">Задание · закрепление темы «') + ctx.esc(op.topicName) + "»</span>" +
       '<p class="task-text">' + ctx.esc(l.goal) + "</p></div>" +
-      '<ul class="op-api" aria-label="Доступные команды">' + l.api.map((a) =>
+      L('<ul class="op-api" aria-label="Доступные команды">') + l.api.map((a) =>
         "<li><code>" + ctx.esc(a[0]) + "</code><span>" + ctx.esc(a[1]) + "</span></li>").join("") + "</ul>" +
       '<div class="editor">' +
       '<div class="gutter" id="op-gutter" aria-hidden="true"></div>' +
       '<div class="editor-band" id="op-band" hidden></div>' +
       '<textarea id="op-code" class="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"' +
-      ' aria-label="Код программы для дрона" aria-describedby="op-editor-help">' + ctx.esc(draft) + "</textarea>" +
+      L(' aria-label="Код программы для дрона" aria-describedby="op-editor-help">') + ctx.esc(draft) + "</textarea>" +
       "</div>" + keysHTML() +
-      '<p class="micro kbd-only" id="op-editor-help">Tab — отступ 4 пробела · Ctrl/⌘ + Enter — запуск · Esc, затем Tab — выйти из редактора</p>' +
+      L('<p class="micro kbd-only" id="op-editor-help">Tab — отступ 4 пробела · Ctrl/⌘ + Enter — запуск · Esc, затем Tab — выйти из редактора</p>') +
       '<div class="actions op-actions">' +
-      '<button type="button" class="btn ' + (op.solved ? "btn-ghost" : "btn-primary") + '" data-action="op-run" id="op-run">▶ Запустить</button>' +
-      '<button type="button" class="btn btn-ghost" data-action="op-stop" id="op-stop" disabled>■ Стоп</button>' +
-      '<button type="button" class="btn btn-ghost" data-action="op-reset" id="op-reset">↺ Исходный код</button>' +
-      '<label class="op-speed">Скорость <select id="op-speed">' + SPEEDS.map((s, i) =>
+      '<button type="button" class="btn ' + (op.solved ? "btn-ghost" : "btn-primary") + L('" data-action="op-run" id="op-run">▶ Запустить</button>') +
+      L('<button type="button" class="btn btn-ghost" data-action="op-stop" id="op-stop" disabled>■ Стоп</button>') +
+      L('<button type="button" class="btn btn-ghost" data-action="op-reset" id="op-reset">↺ Исходный код</button>') +
+      L('<label class="op-speed">Скорость <select id="op-speed">') + SPEEDS.map((s, i) =>
         '<option value="' + i + '"' + (i === speed ? " selected" : "") + ">" + s[0] + "</option>").join("") + "</select></label>" +
       "</div>" +
       '<div id="op-hint-area">' + hintHTML(op) + "</div>" +
       "</section>" +
-      '<section class="card ops-field" aria-label="Участок">' +
+      L('<section class="card ops-field" aria-label="Участок">') +
       '<div class="card-head"><h2 class="card-title">' + ctx.esc(l.place) + '</h2><span class="card-kicker" id="op-status">' +
-      (op.solved ? "УЛИКА ПОЛУЧЕНА" : "ДРОН ГОТОВ") + "</span></div>" +
+      (op.solved ? L("УЛИКА ПОЛУЧЕНА") : L("ДРОН ГОТОВ")) + "</span></div>" +
       '<div class="field" id="op-field" style="--w:' + preview.w + ";--h:" + preview.h + '" role="img" aria-label="' + ctx.esc(describe(preview)) + '">' +
       '<div class="tiles" id="op-tiles">' + tilesHTML(preview) + "</div>" +
       '<div class="drone" id="op-drone">' + droneSVG() + "</div>" +
       "</div>" +
-      (randomLayout[l.id] ? '<p class="micro">Это пример раскладки — при каждом запуске она другая, поэтому программа должна проверять поле, а не запоминать его.</p>' : "") +
-      '<div class="op-meta"><span id="op-actions">Действий: 0</span><span id="op-line">Строка: —</span><span id="op-runs">Запусков: ' + op.runs + "</span></div>" +
-      '<div class="console" id="op-console" aria-label="Вывод print"><span class="console-empty">Вывод print появится здесь</span></div>' +
+      (randomLayout[l.id] ? L('<p class="micro">Это пример раскладки — при каждом запуске она другая, поэтому программа должна проверять поле, а не запоминать его.</p>') : "") +
+      '<div class="op-meta"><span id="op-actions">' + L("Действий: {n}", { n: 0 }) + '</span><span id="op-line">' + L("Строка: {n}", { n: "—" }) + '</span><span id="op-runs">' + L("Запусков: {n}", { n: op.runs }) + "</span></div>" +
+      L('<div class="console" id="op-console" aria-label="Вывод print"><span class="console-empty">Вывод print появится здесь</span></div>') +
       "</section>" +
       "</div>" +
       '<div id="op-result" class="op-result" aria-live="polite">' +
       (op.solved ? successHTML("Программа сработала — улика получена.", null) : "") + "</div>" +
-      '<p class="micro">Дальше по делу — после успешного запуска (или пропуска, когда открыты все подсказки). Решение с первого запуска засчитывается в освоение темы.</p>' +
+      L('<p class="micro">Дальше по делу — после успешного запуска (или пропуска, когда открыты все подсказки). Решение с первого запуска засчитывается в освоение темы.</p>') +
       "</section>"
     );
   }
@@ -165,11 +165,11 @@ const OpsUI = (function () {
       const isCode = i === l.hints.length - 1;
       html += '<div class="hint-box hint-l' + (i + 1) + (fresh && i === op.hintLevel - 1 ? " is-new" : "") + '" role="note">' +
         '<span class="hint-n" aria-hidden="true">' + (i + 1) + "</span><div>" +
-        '<span class="hint-title">Подсказка ' + (i + 1) + " из " + max + " · " + Levels.HINT_TITLES[i] + "</span>" +
+        '<span class="hint-title">' + L("Подсказка {n} из {m}", { n: i + 1, m: max }) + " · " + Levels.HINT_TITLES[i] + "</span>" +
         (isCode
           ? '<pre class="hint-code"><code>' + ctx.esc(l.hints[i]) + "</code></pre>" +
-            '<p class="micro">Замени ___ своими значениями.</p>' +
-            (op.solved ? "" : '<button type="button" class="btn btn-ghost btn-sm" data-action="op-skeleton">Вставить заготовку в редактор</button>')
+            L('<p class="micro">Замени ___ своими значениями.</p>') +
+            (op.solved ? "" : L('<button type="button" class="btn btn-ghost btn-sm" data-action="op-skeleton">Вставить заготовку в редактор</button>'))
           : "<p>" + ctx.esc(l.hints[i]) + "</p>") +
         "</div></div>";
     }
@@ -177,20 +177,19 @@ const OpsUI = (function () {
       const next = op.hintLevel + 1;
       const locked = next === max && op.failed < 1;
       html += locked
-        ? '<p class="micro hint-lock">' + Art.icon("lock") + " Подсказка " + next + " из " + max + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() +
-          " — откроется после первого запуска. Сначала попробуй сам.</p>"
+        ? '<p class="micro hint-lock">' + Art.icon("lock") + " " + L("Подсказка {n} из {m}", { n: next, m: max }) + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() +
+          L(" — откроется после первого запуска. Сначала попробуй сам.</p>")
         : '<button type="button" class="btn btn-ghost btn-sm" data-action="op-hint" id="op-hint">' + Art.icon("hint") + " " +
-          (op.hintLevel ? "Ещё подсказка" : "Подсказка") + " " + next + " из " + max + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() + "</button>";
-      if (!op.hintLevel) html += '<p class="micro">Чем глубже подсказка, тем меньше тема засчитывается в освоение.</p>';
+          (op.hintLevel ? L("Ещё подсказка {n} из {m}", { n: next, m: max }) : L("Подсказка {n} из {m}", { n: next, m: max })) + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() + "</button>";
+      if (!op.hintLevel) html += L('<p class="micro">Чем глубже подсказка, тем меньше тема засчитывается в освоение.</p>');
     }
     if (!op.solved && op.hintLevel >= max) {
-      html += '<div class="op-skip"><p class="micro">Все подсказки открыты. Если не выходит — задание можно пропустить: ' +
-        "дело продолжится, но тема не засчитается как закреплённая.</p>" +
-        '<button type="button" class="btn btn-ghost btn-sm" data-action="op-skip" id="op-skip">Пропустить задание →</button></div>';
+      html += '<div class="op-skip"><p class="micro">' + L("Все подсказки открыты. Если не выходит — задание можно пропустить: дело продолжится, но тема не засчитается как закреплённая.") + "</p>" +
+        '<button type="button" class="btn btn-ghost btn-sm" data-action="op-skip" id="op-skip">' + L("Пропустить задание →") + "</button></div>";
     }
     if (!op.solved && !op.revealed && op.failed >= REVEAL_AFTER) {
-      html += '<p class="micro">Не получается уже ' + op.failed + " раза — можно открыть эталонное решение. Запустить его всё равно нужно самому.</p>" +
-        '<button type="button" class="btn btn-ghost btn-sm" data-action="op-reveal" id="op-reveal">Показать эталонное решение</button>';
+      html += '<p class="micro">' + L("Не получается уже {n} раза — можно открыть эталонное решение. Запустить его всё равно нужно самому.", { n: op.failed }) + "</p>" +
+        '<button type="button" class="btn btn-ghost btn-sm" data-action="op-reveal" id="op-reveal">' + L("Показать эталонное решение") + "</button>";
     }
     return '<div class="op-help">' + html + "</div>";
   }
@@ -201,10 +200,10 @@ const OpsUI = (function () {
   }
 
   function successHTML(message, r) {
-    return '<div class="card op-res is-ok"><h2 class="op-res-title">✓ Выезд завершён</h2>' +
+    return L('<div class="card op-res is-ok"><h2 class="op-res-title">✓ Выезд завершён</h2>') +
       "<p>" + ctx.esc(message) + "</p>" +
-      (r ? '<p class="muted">Строк кода: ' + r.lines + " · действий дрона: " + r.actions + "</p>" : "") +
-      '<div class="actions"><button type="button" class="btn btn-primary" data-action="proceed" data-focus="op-proceed">Продолжить расследование →</button></div></div>';
+      (r ? '<p class="muted">' + L("Строк кода: {n} · действий дрона: {m}", { n: r.lines, m: r.actions }) + "</p>" : "") +
+      L('<div class="actions"><button type="button" class="btn btn-primary" data-action="proceed" data-focus="op-proceed">Продолжить расследование →</button></div></div>');
   }
 
   // ───────── Поле ─────────
@@ -230,7 +229,7 @@ const OpsUI = (function () {
     const el = $("#op-console");
     if (!el) return;
     if (!lines.length) {
-      el.innerHTML = '<span class="console-empty">Вывод print появится здесь</span>';
+      el.innerHTML = L('<span class="console-empty">Вывод print появится здесь</span>');
       return;
     }
     el.innerHTML = lines.slice(-60).map((l) => "<div>" + ctx.esc(l) + "</div>").join("");
@@ -239,8 +238,8 @@ const OpsUI = (function () {
 
   function setMeta(actions, line) {
     const a = $("#op-actions"), l = $("#op-line");
-    if (a) a.textContent = "Действий: " + actions;
-    if (l) l.textContent = "Строка: " + (line || "—");
+    if (a) a.textContent = L("Действий: {n}", { n: actions });
+    if (l) l.textContent = L("Строка: {n}", { n: line || "—" });
   }
 
   function setStatus(text) {
@@ -390,7 +389,7 @@ const OpsUI = (function () {
       const f = $("#op-field");
       if (f) f.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
     }
-    setStatus("ВЫПОЛНЯЕТСЯ");
+    setStatus(L("ВЫПОЛНЯЕТСЯ"));
     drawWorld(run.world);
     drawConsole(run.out);
     setMeta(0, null);
@@ -425,10 +424,10 @@ const OpsUI = (function () {
     else markLine(null);
     running = null;
     setRunning(false);
-    setStatus(result.ok ? "УЛИКА ПОЛУЧЕНА" : "НУЖНА ДОРАБОТКА");
+    setStatus(result.ok ? L("УЛИКА ПОЛУЧЕНА") : L("НУЖНА ДОРАБОТКА"));
     ctx.onRun(result.ok, result.diagnosis ? result.diagnosis.misconception : null);
     const runsEl = $("#op-runs");
-    if (runsEl) runsEl.textContent = "Запусков: " + ctx.operation().runs;
+    if (runsEl) runsEl.textContent = L("Запусков: {n}", { n: ctx.operation().runs });
     showResult(result);
     refreshHint();
     if (result.ok) {
@@ -446,7 +445,7 @@ const OpsUI = (function () {
     running.cancelled = true;
     running = null;
     setRunning(false);
-    setStatus("ОСТАНОВЛЕНО");
+    setStatus(L("ОСТАНОВЛЕНО"));
     showResult({ stopped: true });
   }
 
@@ -455,7 +454,7 @@ const OpsUI = (function () {
     if (!box) return;
     if (!r) { box.innerHTML = ""; return; }
     if (r.stopped) {
-      box.innerHTML = '<div class="card op-res"><h2 class="op-res-title">■ Остановлено</h2><p class="muted">Дрон замер на месте. Поправь код и запусти снова.</p></div>';
+      box.innerHTML = L('<div class="card op-res"><h2 class="op-res-title">■ Остановлено</h2><p class="muted">Дрон замер на месте. Поправь код и запусти снова.</p></div>');
       return;
     }
     if (r.ok) {
@@ -463,23 +462,23 @@ const OpsUI = (function () {
       const run = $("#op-run");
       if (run) { run.classList.remove("btn-primary"); run.classList.add("btn-ghost"); }
       box.innerHTML = successHTML(r.message, r);
-      ctx.announce("Выезд завершён. " + r.message);
+      ctx.announce(L("Выезд завершён. ") + r.message);
       return;
     }
     const d = r.diagnosis;
     box.innerHTML =
-      '<div class="card op-res is-bad"><div class="op-res-head"><span class="false-stamp"><span class="fx" aria-hidden="true">✗</span>ЛОЖНЫЙ СЛЕД</span>' +
-      '<h2 class="op-res-title">' + (r.compile ? "Ошибка в коде" : "Операция не удалась") + "</h2></div>" +
-      "<p>" + (r.error && r.error.line ? '<b class="op-line">Строка ' + r.error.line + ":</b> " : "") + ctx.esc(r.message) + "</p>" +
+      L('<div class="card op-res is-bad"><div class="op-res-head"><span class="false-stamp"><span class="fx" aria-hidden="true">✗</span>ЛОЖНЫЙ СЛЕД</span>') +
+      '<h2 class="op-res-title">' + (r.compile ? L("Ошибка в коде") : L("Операция не удалась")) + "</h2></div>" +
+      "<p>" + (r.error && r.error.line ? L('<b class="op-line">Строка ') + r.error.line + ":</b> " : "") + ctx.esc(r.message) + "</p>" +
       (d
         ? '<div class="op-diag">' + (d.misconception ? '<p class="mis-chip">' + ctx.esc(ctx.misTitle(d.misconception)) + "</p>" : "") +
           "<p>" + ctx.esc(d.text) + "</p></div>"
         : "") +
       '<p class="muted">' + (r.compile
-        ? "Дрон не стартовал: интерпретатор не смог прочитать программу."
-        : "Дрон выполнил код буквально. Исправь программу и запусти снова.") + "</p>" +
+        ? L("Дрон не стартовал: интерпретатор не смог прочитать программу.")
+        : L("Дрон выполнил код буквально. Исправь программу и запусти снова.")) + "</p>" +
       "</div>";
-    ctx.announce((r.compile ? "Ошибка в коде. " : "Операция не удалась. ") + r.message + (d ? " " + d.text : ""));
+    ctx.announce((r.compile ? L("Ошибка в коде. ") : L("Операция не удалась. ")) + r.message + (d ? " " + d.text : ""));
   }
 
   // ───────── Жизненный цикл ─────────
@@ -533,14 +532,14 @@ const OpsUI = (function () {
       case "op-reset": {
         const ta = editor();
         if (!ta || running || ta.readOnly) return;
-        if (ta.value !== level().starter && !window.confirm("Вернуть исходный код? Твой текущий код пропадёт.")) return;
+        if (ta.value !== level().starter && !window.confirm(L("Вернуть исходный код? Твой текущий код пропадёт."))) return;
         ta.value = level().starter;
         onInput();
         drawWorld(level().create(Levels.rng(1)));
         drawConsole([]);
         setMeta(0, null);
         showResult(null);
-        setStatus("ДРОН ГОТОВ");
+        setStatus(L("ДРОН ГОТОВ"));
         ta.focus();
         break;
       }
@@ -550,7 +549,7 @@ const OpsUI = (function () {
         const op = ctx.operation();
         if (op.hintLevel === before) return;
         refreshHint(true);
-        ctx.announce("Подсказка " + op.hintLevel + ": " + level().hints[op.hintLevel - 1]);
+        ctx.announce(L("Подсказка {n}", { n: op.hintLevel }) + ": " + level().hints[op.hintLevel - 1]);
         const boxes = document.querySelectorAll("#op-hint-area .hint-box");
         if (boxes.length) boxes[boxes.length - 1].scrollIntoView({ block: "nearest" });
         const nextBtn = $("#op-hint");
@@ -560,7 +559,7 @@ const OpsUI = (function () {
       case "op-skip": {
         const op = ctx.operation();
         if (!op || op.solved || running || op.hintLevel < (op.maxHint || 3)) return;
-        if (!window.confirm("Пропустить задание? Расследование продолжится, но тема не засчитается как закреплённая.")) return;
+        if (!window.confirm(L("Пропустить задание? Расследование продолжится, но тема не засчитается как закреплённая."))) return;
         ctx.onSkip();
         break;
       }
@@ -569,10 +568,10 @@ const OpsUI = (function () {
         if (!ta || running || ta.readOnly) return;
         const sk = level().hints[level().hints.length - 1];
         if (ta.value !== level().starter && ta.value !== sk &&
-            !window.confirm("Заменить твой код заготовкой? Текущий код пропадёт.")) return;
+            !window.confirm(L("Заменить твой код заготовкой? Текущий код пропадёт."))) return;
         ta.value = sk;
         onInput();
-        ctx.announce("Заготовка вставлена в редактор. Замени пропуски ___ значениями.");
+        ctx.announce(L("Заготовка вставлена в редактор. Замени пропуски ___ значениями."));
         ta.focus();
         break;
       }
@@ -583,7 +582,7 @@ const OpsUI = (function () {
         ta.value = level().solution;
         onInput();
         refreshHint();
-        ctx.announce("Эталонное решение вставлено в редактор. Разбери его и запусти.");
+        ctx.announce(L("Эталонное решение вставлено в редактор. Разбери его и запусти."));
         ta.focus();
         break;
       }

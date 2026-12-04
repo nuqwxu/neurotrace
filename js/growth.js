@@ -9,7 +9,6 @@
  */
 const Growth = (function () {
   "use strict";
-  const t = (s, v) => (typeof I18N !== "undefined" ? I18N.t(s, v) : s);
   const COLORS = { vars: "#D9B36C", loops: "#6FA8C9", cond: "#8DBF7F", arrays: "#B98BC4", funcs: "#E08A5B" };
   const W = 760, H = 330, X0 = 44, X1 = 620, Y0 = 24, Y1 = 262;
   const MASTERED = 75, WEAK = 40;
@@ -62,8 +61,8 @@ const Growth = (function () {
     const zones =
       '<rect class="gr-zone gr-zone-ok" x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (yAt(MASTERED) - Y0) + '"/>' +
       '<rect class="gr-zone gr-zone-weak" x="' + X0 + '" y="' + yAt(WEAK) + '" width="' + (X1 - X0) + '" height="' + (Y1 - yAt(WEAK)) + '"/>' +
-      '<text class="gr-zl gr-zl-ok" x="' + (X0 + 8) + '" y="' + (Y0 + 14) + '">' + esc(t("освоено · от {p}%", { p: MASTERED })) + "</text>" +
-      '<text class="gr-zl gr-zl-weak" x="' + (X0 + 8) + '" y="' + (Y1 - 8) + '">' + esc(t("слабое место · ниже {p}%", { p: WEAK })) + "</text>";
+      '<text class="gr-zl gr-zl-ok" x="' + (X0 + 8) + '" y="' + (Y0 + 14) + '">' + esc(L("освоено · от {p}%", { p: MASTERED })) + "</text>" +
+      '<text class="gr-zl gr-zl-weak" x="' + (X0 + 8) + '" y="' + (Y1 - 8) + '">' + esc(L("слабое место · ниже {p}%", { p: WEAK })) + "</text>";
 
     // Границы дел
     let cases = "";
@@ -71,10 +70,10 @@ const Growth = (function () {
       if (list[k].caseNo !== list[k - 1].caseNo) {
         const x = xAt(k, n);
         cases += '<line class="gr-case" x1="' + x + '" x2="' + x + '" y1="' + (Y0 - 8) + '" y2="' + Y1 + '"/>' +
-          '<text class="gr-case-l" x="' + (x + 5) + '" y="' + (Y0 - 10) + '">' + esc(t("дело № {n}", { n: list[k].caseNo })) + "</text>";
+          '<text class="gr-case-l" x="' + (x + 5) + '" y="' + (Y0 - 10) + '">' + esc(L("дело № {n}", { n: list[k].caseNo })) + "</text>";
       }
     }
-    if (n && list[0].caseNo) cases += '<text class="gr-case-l" x="' + (X0 + 2) + '" y="' + (Y0 - 10) + '">' + esc(t("дело № {n}", { n: list[0].caseNo })) + "</text>";
+    if (n && list[0].caseNo) cases += '<text class="gr-case-l" x="' + (X0 + 2) + '" y="' + (Y0 - 10) + '">' + esc(L("дело № {n}", { n: list[0].caseNo })) + "</text>";
 
     // Кривые: область под линией + линия; рисуются только с первого ответа по теме
     const curves = bank.TOPICS.map((tp) => {
@@ -103,11 +102,11 @@ const Growth = (function () {
 
     const svg =
       '<svg class="gr-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' +
-      esc(t("График освоения тем по ответам") + ". " + bank.TOPICS.map((tp) => names[tp.id] + ": " + data.series[tp.id][n] + "%").join("; ")) + '">' +
+      esc(L("График освоения тем по ответам") + ". " + bank.TOPICS.map((tp) => names[tp.id] + ": " + data.series[tp.id][n] + "%").join("; ")) + '">' +
       '<defs><clipPath id="gr-clip"><rect class="gr-cliprect" x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
       zones + grid + cases +
       '<g clip-path="url(#gr-clip)">' + curves + "</g>" +
-      '<text class="gr-ax" x="' + X0 + '" y="' + (Y1 + 46) + '">' + esc(t("ответы по порядку →")) + "</text>" +
+      '<text class="gr-ax" x="' + X0 + '" y="' + (Y1 + 46) + '">' + esc(L("ответы по порядку →")) + "</text>" +
       ticks +
       '<line class="gr-play" x1="' + X1 + '" x2="' + X1 + '" y1="' + (Y0 - 4) + '" y2="' + (Y1 + 30) + '"/>' +
       heads + "</svg>";
@@ -123,15 +122,15 @@ const Growth = (function () {
     const casesN = new Set(list.map((a) => a.caseNo)).size;
     return (
       '<div class="growth' + (isDemo ? " is-demo" : "") + '" data-n="' + n + '">' +
-      (isDemo ? '<p class="gr-demo"><span class="gr-demo-tag">' + esc(t("пример")) + "</span>" +
-        esc(t("Так будет выглядеть твоя траектория после первых дел. Сейчас ответов ещё нет.")) + "</p>" : "") +
-      '<p class="gr-sum">' + esc(t("{n} ответов · {w} ложных следов · дел: {c}", { n: n, w: wrong, c: casesN })) + "</p>" +
+      (isDemo ? '<p class="gr-demo"><span class="gr-demo-tag">' + esc(L("пример")) + "</span>" +
+        esc(L("Так будет выглядеть твоя траектория после первых дел. Сейчас ответов ещё нет.")) + "</p>" : "") +
+      '<p class="gr-sum">' + esc(L("{n} ответов · {w} ложных следов · дел: {c}", { n: n, w: wrong, c: casesN })) + "</p>" +
       '<div class="gr-body"><div class="gr-chart">' + svg + '<div class="gr-tip" hidden></div></div>' +
-      '<div class="gr-side-wrap"><p class="gr-side-h">' + esc(t("освоение · изменение за дело")) + "</p>" +
-      '<ul class="gr-side" aria-label="' + esc(t("Освоение по темам")) + '">' + side + "</ul></div></div>" +
+      '<div class="gr-side-wrap"><p class="gr-side-h">' + esc(L("освоение · изменение за дело")) + "</p>" +
+      '<ul class="gr-side" aria-label="' + esc(L("Освоение по темам")) + '">' + side + "</ul></div></div>" +
       '<div class="gr-ctrl">' +
-      '<button type="button" class="btn btn-ghost gr-replay" aria-label="' + esc(t("Проиграть заново")) + '">⟲ ' + esc(t("Проиграть")) + "</button>" +
-      '<input class="gr-range" type="range" min="0" max="' + n + '" step="0.01" value="' + n + '" aria-label="' + esc(t("Момент на графике")) + '">' +
+      '<button type="button" class="btn btn-ghost gr-replay" aria-label="' + esc(L("Проиграть заново")) + '">⟲ ' + esc(L("Проиграть")) + "</button>" +
+      '<input class="gr-range" type="range" min="0" max="' + n + '" step="0.01" value="' + n + '" aria-label="' + esc(L("Момент на графике")) + '">' +
       '<span class="gr-at"></span></div>' +
       '<script type="application/json" class="gr-data">' +
       JSON.stringify({ s: data.series, f: data.firstSeen, l: list.map((a) => [a.topic, a.correct ? 1 : 0, a.caseNo || 0]), names }).replace(/</g, "\\u003c") +
@@ -203,7 +202,7 @@ const Growth = (function () {
         const status = !on ? "" : v >= MASTERED ? "ok" : v >= WEAK ? "mid" : "weak";
         r.setAttribute("data-status", status);
       });
-      at.textContent = t("ответ {k} из {n}", { k: Math.round(p), n });
+      at.textContent = L("ответ {k} из {n}", { k: Math.round(p), n });
     }
 
     function animate() {
@@ -235,8 +234,8 @@ const Growth = (function () {
       const k = Math.max(1, Math.min(n, Math.ceil(((x - X0) / (X1 - X0)) * n)));
       draw(k);
       const a = data.l[k - 1];
-      tip.innerHTML = "<b>" + esc(t("Ответ {k}", { k })) + "</b> · " + esc(data.names[a[0]]) + " · " +
-        (a[1] ? '<span class="ok">✓ ' + esc(t("верно")) + "</span>" : '<span class="bad">✗ ' + esc(t("ложный след")) + "</span>") +
+      tip.innerHTML = "<b>" + esc(L("Ответ {k}", { k })) + "</b> · " + esc(data.names[a[0]]) + " · " +
+        (a[1] ? '<span class="ok">✓ ' + esc(L("верно")) + "</span>" : '<span class="bad">✗ ' + esc(L("ложный след")) + "</span>") +
         "<br>" + esc(data.names[a[0]]) + ": " + Math.round(val(a[0], k)) + "%";
       tip.hidden = false;
       const cw = root.querySelector(".gr-chart").offsetWidth;

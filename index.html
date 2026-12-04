@@ -20,14 +20,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700&family=Caveat:wght@600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=65c6aa9">
+  <link rel="stylesheet" href="css/style.css?v=cf3b077">
 </head>
 <body>
-  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <a class="skip-link" href="#main" data-i18n>Перейти к содержимому</a>
 
   <header class="topbar">
     <div class="topbar-inner">
-      <button type="button" class="logo" data-action="home" aria-label="NEUROTRACE — на главную">
+      <button type="button" class="logo" data-action="home" aria-label="NEUROTRACE — на главную" data-i18n-aria="NEUROTRACE — на главную">
         <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
           <circle cx="13" cy="13" r="8.5" fill="none" stroke="#E9E4D8" stroke-width="2"/>
           <path d="M19.5 19.5 L27 27" stroke="#E9E4D8" stroke-width="2.6" stroke-linecap="round"/>
@@ -35,13 +35,14 @@
         </svg>
         <span class="logo-word">NEURO<span>TRACE</span></span>
       </button>
-      <nav class="topnav" aria-label="Разделы">
-        <button type="button" class="nav-btn" data-action="nav-case" id="nav-case"><span class="nl-long">Расследование</span><span class="nl-short">Дело</span></button>
-        <button type="button" class="nav-btn" data-action="nav-profile" id="nav-profile"><span class="nl-long">Нейропрофиль</span><span class="nl-short">Профиль</span></button>
+      <nav class="topnav" aria-label="Разделы" data-i18n-aria="Разделы">
+        <button type="button" class="nav-btn" data-action="nav-case" id="nav-case"><span class="nl-long" data-i18n>Расследование</span><span class="nl-short" data-i18n>Дело</span></button>
+        <button type="button" class="nav-btn" data-action="nav-profile" id="nav-profile"><span class="nl-long" data-i18n>Нейропрофиль</span><span class="nl-short" data-i18n>Профиль</span></button>
       </nav>
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Язык · Тіл · Language"></div>
       <span class="ai-chip" id="ai-chip"></span>
     </div>
-    <ol class="stepper" id="stepper" aria-label="Этапы расследования" hidden></ol>
+    <ol class="stepper" id="stepper" aria-label="Этапы расследования" data-i18n-aria="Этапы расследования" hidden></ol>
   </header>
 
   <main id="main" class="main">
@@ -49,27 +50,29 @@
   </main>
 
   <footer class="footer">
-    <p>NEUROTRACE · IT FEST 2026 · команда Carpe Diem · <span id="build"></span> · <a href="tests.html">тесты</a></p>
+    <p>NEUROTRACE · IT FEST 2026 · <span data-i18n>команда Carpe Diem</span> · <span id="build"></span> · <a href="tests.html" data-i18n>тесты</a></p>
   </footer>
 
   <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-  <noscript><p class="noscript">Для работы NEUROTRACE нужен включённый JavaScript.</p></noscript>
+  <noscript><p class="noscript">Для работы NEUROTRACE нужен включённый JavaScript. · NEUROTRACE requires JavaScript.</p></noscript>
 
-  <script src="js/i18n.js"></script>
-  <script src="js/config.js?v=65c6aa9"></script>
-  <script src="js/data.js?v=65c6aa9"></script>
-  <script src="js/engine.js?v=65c6aa9"></script>
-  <script src="js/analyzer.js?v=65c6aa9"></script>
-  <script src="js/growth.js?v=65c6aa9"></script>
-  <script src="js/story.js?v=65c6aa9"></script>
-  <script src="js/art.js?v=65c6aa9"></script>
-  <script src="js/ai.js?v=65c6aa9"></script>
-  <script src="js/storage.js?v=65c6aa9"></script>
-  <script src="js/pyrun.js?v=65c6aa9"></script>
-  <script src="js/viz.js?v=65c6aa9"></script>
-  <script src="js/levels.js?v=65c6aa9"></script>
-  <script src="js/map.js?v=65c6aa9"></script>
-  <script src="js/ops.js?v=65c6aa9"></script>
-  <script src="js/ui.js?v=65c6aa9"></script>
+  <script src="js/i18n.js?v=cf3b077"></script>
+  <script src="js/lang/kk.js?v=cf3b077"></script>
+  <script src="js/lang/en.js?v=cf3b077"></script>
+  <script src="js/config.js?v=cf3b077"></script>
+  <script src="js/data.js?v=cf3b077"></script>
+  <script src="js/engine.js?v=cf3b077"></script>
+  <script src="js/analyzer.js?v=cf3b077"></script>
+  <script src="js/growth.js?v=cf3b077"></script>
+  <script src="js/story.js?v=cf3b077"></script>
+  <script src="js/art.js?v=cf3b077"></script>
+  <script src="js/ai.js?v=cf3b077"></script>
+  <script src="js/storage.js?v=cf3b077"></script>
+  <script src="js/pyrun.js?v=cf3b077"></script>
+  <script src="js/viz.js?v=cf3b077"></script>
+  <script src="js/levels.js?v=cf3b077"></script>
+  <script src="js/map.js?v=cf3b077"></script>
+  <script src="js/ops.js?v=cf3b077"></script>
+  <script src="js/ui.js?v=cf3b077"></script>
 </body>
 </html>
