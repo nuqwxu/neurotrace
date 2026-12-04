@@ -861,3 +861,11 @@ I18N.add("en", {
  "Текущее дело не завершено. Открыть экспресс-дело? Уже данные ответы останутся в нейропрофиле.": "The current case isn’t finished. Open an express case? Answers already given stay in your neural profile.",
  "Повторяем только то, где в этом раунде был ложный след. Остальное уже проверено.": "We only revisit where this round left a false trail. Everything else is already checked."
 });
+
+/* Экспресс-дело: сюжет и выезд */
+I18N.add("en", {
+ "Это задание необязательное: его можно пропустить, экспресс-дело продолжится. Решённое с первого запуска засчитается в освоение темы.": "This task is optional: you can skip it and the express case will continue. Solving it on the first run counts toward topic mastery.",
+ "три улики: переменные, циклы, условия": "three clues: variables, loops, conditions",
+ "выезд с дроном — можно пропустить": "drone field trip — can be skipped"
+});
+I18N.add("en", { "<p class=\"micro\">Выезд необязательный: можно решить или пропустить. Решение с первого запуска засчитывается в освоение темы.</p>": "<p class=\"micro\">This field trip is optional: solve it or skip it. Solving on the first run counts toward topic mastery.</p>" });

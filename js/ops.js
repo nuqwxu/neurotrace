@@ -151,7 +151,9 @@ const OpsUI = (function () {
       "</div>" +
       '<div id="op-result" class="op-result" aria-live="polite">' +
       (op.solved ? successHTML("Программа сработала — улика получена.", null) : "") + "</div>" +
-      L('<p class="micro">Дальше по делу — после успешного запуска (или пропуска, когда открыты все подсказки). Решение с первого запуска засчитывается в освоение темы.</p>') +
+      (op.optional
+        ? L('<p class="micro">Выезд необязательный: можно решить или пропустить. Решение с первого запуска засчитывается в освоение темы.</p>')
+        : L('<p class="micro">Дальше по делу — после успешного запуска (или пропуска, когда открыты все подсказки). Решение с первого запуска засчитывается в освоение темы.</p>')) +
       "</section>"
     );
   }
@@ -183,8 +185,10 @@ const OpsUI = (function () {
           (op.hintLevel ? L("Ещё подсказка {n} из {m}", { n: next, m: max }) : L("Подсказка {n} из {m}", { n: next, m: max })) + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() + "</button>";
       if (!op.hintLevel) html += L('<p class="micro">Чем глубже подсказка, тем меньше тема засчитывается в освоение.</p>');
     }
-    if (!op.solved && op.hintLevel >= max) {
-      html += '<div class="op-skip"><p class="micro">' + L("Все подсказки открыты. Если не выходит — задание можно пропустить: дело продолжится, но тема не засчитается как закреплённая.") + "</p>" +
+    if (op.canSkip) {
+      html += '<div class="op-skip"><p class="micro">' + (op.optional
+        ? L("Это задание необязательное: его можно пропустить, экспресс-дело продолжится. Решённое с первого запуска засчитается в освоение темы.")
+        : L("Все подсказки открыты. Если не выходит — задание можно пропустить: дело продолжится, но тема не засчитается как закреплённая.")) + "</p>" +
         '<button type="button" class="btn btn-ghost btn-sm" data-action="op-skip" id="op-skip">' + L("Пропустить задание →") + "</button></div>";
     }
     if (!op.solved && !op.revealed && op.failed >= REVEAL_AFTER) {
@@ -558,8 +562,8 @@ const OpsUI = (function () {
       }
       case "op-skip": {
         const op = ctx.operation();
-        if (!op || op.solved || running || op.hintLevel < (op.maxHint || 3)) return;
-        if (!window.confirm(L("Пропустить задание? Расследование продолжится, но тема не засчитается как закреплённая."))) return;
+        if (!op || op.solved || running || !op.canSkip) return;
+        if (!op.optional && !window.confirm(L("Пропустить задание? Расследование продолжится, но тема не засчитается как закреплённая."))) return;
         ctx.onSkip();
         break;
       }

@@ -27,6 +27,9 @@ const Story = (function () {
     { kind: "task", art: "task", steps: [L("улики по пяти темам"), L("выезд с дроном: пишешь код"), L("ошибка = ложный след")] }
   ];
 
+  // Экспресс-дело: короче — три улики и необязательный выезд
+  const EXPRESS_STEPS = [L("три улики: переменные, циклы, условия"), L("выезд с дроном — можно пропустить"), L("ошибка = ложный след")];
+
   // Улики, которые в финале складываются в имя убийцы
   const FINAL_CLUES = [
     L("Время смерти — 23:40."),
@@ -148,7 +151,7 @@ const Story = (function () {
       : L("Ни один ложный след не сработал.");
   }
 
-  return { SCENES, FINAL_CLUES, MOTIVE, KILLER, city, ada, finale, finaleSummary, restoredCount };
+  return { SCENES, EXPRESS_STEPS, FINAL_CLUES, MOTIVE, KILLER, city, ada, finale, finaleSummary, restoredCount };
 })();
 
 if (typeof module !== "undefined" && module.exports) {

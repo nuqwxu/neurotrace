@@ -396,12 +396,14 @@
   });
 
   function briefingView() {
+    const express = engine.getState().mode === "express";
     const scenes = Story.SCENES.map((sc, i) => {
+      if (express && sc.kind === "task") sc = Object.assign({}, sc, { steps: Story.EXPRESS_STEPS });
       let body = "";
       if (sc.kind === "time") {
         body = heading('<span class="sc-time">' + esc(sc.big) + "</span>", "sc-title") +
           '<p class="sc-small">' + esc(sc.small) + "</p>" +
-          '<p class="sc-case">' + L("Дело № {n}", { n: profile.casesOpened }) + "</p>" +
+          '<p class="sc-case">' + (express ? L("Экспресс-дело") : L("Дело № {n}", { n: profile.casesOpened })) + "</p>" +
           L('<button type="button" class="scroll-hint" data-action="story-next" aria-label="Дальше по сюжету"><span>листай вниз</span><i aria-hidden="true">↓</i></button>');
       } else if (sc.kind === "line") {
         body = '<p class="sc-line">' + esc(sc.text) + "</p>" + (sc.sub ? '<p class="sc-sub">' + esc(sc.sub) + "</p>" : "");
@@ -457,7 +459,7 @@
 
   // Экспресс: «Верно!»/«Неверно» + пояснение из задания + диагноз NEUROTRACE для неверного варианта
   function expressVerdictHTML(fb, q, ph) {
-    const next = ph === "question" ? L("Следующий вопрос →") : L("К итогам раунда →");
+    const next = ph === "operation" ? L("На выезд с дроном →") : ph === "question" ? L("Следующий вопрос →") : L("К итогам раунда →");
     return (
       '<section class="verdict ' + (fb.correct ? "is-right" : "is-wrong") + '" role="status" aria-live="polite">' +
       (fb.correct
@@ -502,6 +504,7 @@
         const q = BANK.QUESTIONS.find((x) => x.id === a.qid);
         return '<li><span class="bad">✗</span> ' + esc(q.text) + "</li>";
       }).join("") + "</ul>" : "") +
+      opsSummary(r) +
       "</section>" +
       L('<section class="card"><div class="card-head"><h2 class="card-title">История попыток</h2><span class="card-kicker">EXPRESS</span></div>') +
       journalHTML(st.rounds) + "</section>" +
@@ -848,8 +851,8 @@
     if (view !== "case") { el.hidden = true; return; }
     el.hidden = false;
     const cur = stageIndex(st);
-    // Экспресс-дело: без вступления и разбора ошибок — 4 этапа
-    const shown = STAGES.map((s, i) => i).filter((i) => st.mode !== "express" || (i !== 0 && i !== 3));
+    // Экспресс-дело: без разбора ошибок по шагам — 5 этапов
+    const shown = STAGES.map((s, i) => i).filter((i) => st.mode !== "express" || i !== 3);
     el.innerHTML = shown.map((i, n) =>
       '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"' + (i === cur ? ' aria-current="step"' : "") + ">" +
       '<span class="st-n" aria-hidden="true">' + (i < cur ? "✓" : n + 1) + '</span><span class="st-label">' + STAGES[i][0] + "</span></li>").join("");
@@ -1260,7 +1263,7 @@
         !window.confirm(L("Текущее дело не завершено. Открыть экспресс-дело? Уже данные ответы останутся в нейропрофиле."))) return;
     act(() => {
       engine.start({ express: true });
-      briefing = false;
+      briefing = true;
       view = "case";
       forceEnter = true;
       feedback = null;

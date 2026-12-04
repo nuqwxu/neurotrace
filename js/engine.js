@@ -11,8 +11,9 @@
  *   proceed() в фазе operation    дальше — только после успешного запуска
  *
  *   start()        открыть новое дело: раунд «Сбор улик» (2 задачи на тему)
- *   start({ express: true })  «Экспресс-дело»: только 3 задачи из первого задания
- *                  (EXPRESS_ORDER), без выездов и без разбора; повтор — ТОЛЬКО ошибки
+ *   start({ express: true })  «Экспресс-дело»: 3 задачи из первого задания (EXPRESS_ORDER)
+ *                  и в конце один выезд с дроном, который можно пропустить сразу;
+ *                  без разбора по шагам; повтор — ТОЛЬКО ошибки
  *                  этого раунда, без новых заданий; дело закрыто, когда раунд без ошибок
  *   select(i)      выбрать вариант (меняет выбор, считает смены)
  *   useHint()      открыть подсказку к текущей задаче
@@ -112,7 +113,8 @@ function createEngine(bank, opts) {
     s.caseNumber = caseNumber;
     if (o && o.express) {
       s.mode = "express";
-      startRound("evidence", 0, EXPRESS.filter((id) => byId[id]), []);
+      // В конце — один выезд с дроном (необязательный)
+      startRound("evidence", 0, EXPRESS.filter((id) => byId[id]).concat(OPS.slice(0, 1).map((o) => o.id)), []);
       return;
     }
     // Порядок задаёт база (CASE_ORDER); без него — по PER_TOPIC задач на тему.
@@ -171,9 +173,14 @@ function createEngine(bank, opts) {
   }
 
   function opSkip() {
-    if (s.phase !== "operation" || s.op.solved || s.op.hintLevel < MAX_HINT) return;
+    if (s.phase !== "operation" || s.op.solved || !canSkip()) return;
     s.op.skipped = true;
     finishOperation();
+  }
+
+  // Пропуск: в экспресс-деле — сразу, в полном деле — только после всех трёх подсказок
+  function canSkip() {
+    return s.mode === "express" || s.op.hintLevel >= MAX_HINT;
   }
 
   function finishOperation() {
@@ -365,7 +372,7 @@ function createEngine(bank, opts) {
   function publicOperation() {
     const id = s.round.queue[s.round.index];
     return Object.assign({ id, topic: opById[id].topic, topicName: topicName[opById[id].topic], maxHint: MAX_HINT,
-      hintUsed: s.op.hintLevel > 0 }, s.op);
+      hintUsed: s.op.hintLevel > 0, canSkip: !s.op.solved && canSkip(), optional: s.mode === "express" }, s.op);
   }
 
   const copyRound = (x) => Object.assign({}, x, { wrong: x.wrong.slice(), ops: (x.ops || []).map((o) => Object.assign({}, o)) });

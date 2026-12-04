@@ -287,14 +287,17 @@ const TEST_CASES = (function () {
       }
     },
     {
-      name: "Экспресс-дело: 3 задачи из первого задания по порядку, без выезда; «5», «3», «Зачёт» → 2 из 3, повтор — только вопрос о сигналах",
+      name: "Экспресс-дело: 3 задачи из первого задания по порядку + необязательный выезд в конце; «5», «3», «Зачёт» → 2 из 3, повтор — только вопрос о сигналах",
       run(assert, env) {
-        const e = newEngine(env);
+        const ops = env.bank.CASE_OPS.map((id) => ({ id, topic: env.Levels.byId(id).topic }));
+        const c = clock();
+        const e = env.createEngine(env.bank, { now: c, ops });
         e.start({ express: true });
         let st = e.getState();
         assert.strictEqual(st.mode, "express");
         assert.strictEqual(st.round.label, "Экспресс-дело");
-        assert.strictEqual(st.round.total, 3, "только 3 шага, без выезда");
+        assert.strictEqual(st.round.qTotal, 3, "3 вопроса");
+        assert.strictEqual(st.round.opTotal, 1, "и один выезд");
         const answers = { v1: "5", l1: "3", c1: "Зачёт" };
         const order = [];
         while (e.getState().phase === "question") {
@@ -305,16 +308,31 @@ const TEST_CASES = (function () {
         }
         assert.deepStrictEqual(order, ["v1", "l1", "c1"]);
         st = e.getState();
+        assert.strictEqual(st.phase, "operation", "выезд — в конце");
+        assert.ok(st.operation.canSkip && st.operation.optional, "выезд можно пропустить сразу, без подсказок");
+        assert.strictEqual(st.operation.hintLevel, 0);
+        e.opSkip();
+        st = e.getState();
         assert.strictEqual(st.phase, "analysis");
         assert.strictEqual(st.lastRound.correct, 2);
-        assert.strictEqual(st.lastRound.total, 3);
+        assert.strictEqual(st.lastRound.total, 3, "выезд не входит в счёт вопросов");
+        assert.strictEqual(st.lastRound.ops.length, 1);
+        assert.ok(st.lastRound.ops[0].skipped);
         assert.deepStrictEqual(st.nextPlan, { repeat: 1, fresh: 0, total: 1 }, "повтор только ошибок, без новых заданий");
         e.proceed(); // без разбора — сразу повтор
         st = e.getState();
         assert.strictEqual(st.phase, "question");
         assert.strictEqual(st.round.label, "Повтор № 1");
-        assert.strictEqual(st.round.total, 1);
+        assert.strictEqual(st.round.total, 1, "в повторе нет выезда");
         assert.strictEqual(st.question.id, "l1");
+        // В полном деле пропуск по-прежнему только после всех подсказок
+        const full = env.createEngine(env.bank, { now: c, ops });
+        full.start();
+        while (full.getState().phase === "question") { const q = byId(env.bank, full.getState().question.id); full.select(q.correct); full.confirm(); }
+        assert.strictEqual(full.getState().phase, "operation");
+        assert.ok(!full.getState().operation.canSkip);
+        full.opSkip();
+        assert.strictEqual(full.getState().phase, "operation", "без подсказок пропустить нельзя");
       }
     },
     {
