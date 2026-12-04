@@ -18,6 +18,7 @@
   let briefing = false;     // экран CASE OPENED перед стартом раунда
   let lastKey = null;
   let forceEnter = false;   // новое дело: экран входит заново, даже если ключ совпал
+  let feedback = null;      // ответ только что зафиксирован: показываем вердикт на том же экране
   let locked = false;
   const scanned = {};       // раунды, для которых анимация анализа уже показана
   let scanTimers = [];
@@ -311,13 +312,40 @@
     );
   }
 
-  function questionView(st) {
+  function verdictHTML(fb, q, st) {
+    const ph = engine.getState().phase;
+    const next = ph === "operation" ? "На выезд с дроном →" : ph === "question" ? "Следующая улика →" : "К анализу раунда →";
+    return (
+      '<section class="verdict ' + (fb.correct ? "is-right" : "is-wrong") + '" role="status" aria-live="polite">' +
+      (fb.correct
+        ? '<div class="verdict-head"><span class="ok-seal" aria-hidden="true">✓</span><h2 class="verdict-title">Верно — улика подтверждена</h2></div>'
+        : '<div class="verdict-head">' + falseStamp(false) + '<h2 class="verdict-title">Верный ответ: ' + esc(q.options[fb.correctOption]) + "</h2></div>" +
+          (fb.diagnosis ? '<p class="verdict-why">' + esc(fb.diagnosis) + "</p>" : "")) +
+      '<p class="verdict-rule">' + esc(fb.explanation) + "</p>" +
+      (fb.correct ? "" : '<p class="micro">Подробный разбор по шагам — в конце раунда, а задача вернётся в повторном расследовании.</p>') +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="fb-next" data-focus="fb-next">' + next + "</button></div>" +
+      "</section>"
+    );
+  }
+
+  function questionView(st, fb) {
     const q = st.question;
     const isEvidence = st.round.type === "evidence";
     const pct = Math.round((st.round.index / st.round.total) * 100);
     const levelDots = [1, 2, 3].map((l) => '<i class="' + (l <= q.level ? "on" : "") + '"></i>').join("");
     const options = q.options.map((opt, i) => {
       const sel = st.selected === i;
+      if (fb) {
+        // После ответа варианты заблокированы: верный — ✓, выбранный неверный — ✗ и пунктир
+        const right = i === fb.correctOption, wrong = sel && !fb.correct;
+        return (
+          '<div class="option is-locked' + (right ? " is-right" : "") + (wrong ? " is-wrong" : "") + (sel ? " is-chosen" : "") + '">' +
+          '<span class="opt-key" aria-hidden="true">' + (right ? "✓" : wrong ? "✗" : i + 1) + "</span>" +
+          '<span class="opt-text">' + esc(opt) + "</span>" +
+          (right ? '<span class="opt-tag">верный ответ</span>' : wrong ? '<span class="opt-tag">твой ответ</span>' : "") +
+          "</div>"
+        );
+      }
       return (
         '<button type="button" class="option' + (sel ? " is-selected" : "") + '" data-action="select" data-index="' + i + '"' +
         ' data-focus="opt-' + i + '" aria-pressed="' + sel + '" aria-keyshortcuts="' + (i + 1) + '">' +
@@ -350,7 +378,7 @@
       codeBlock(q.code) +
       "</article>" +
       '<div class="options" role="group" aria-label="Варианты ответа">' + options + "</div>" +
-      (q.hint
+      (fb ? verdictHTML(fb, q, st) : (q.hint
         ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">💡</span><p><b>Подсказка.</b> ' + esc(q.hint) + "</p></div>"
         : "") +
       '<div class="actions">' +
@@ -358,7 +386,7 @@
       ">Зафиксировать ответ</button>" +
       (q.hint ? "" : '<button type="button" class="btn btn-ghost" data-action="hint" data-focus="hint">💡 Подсказка</button>') +
       "</div>" +
-      '<p class="micro">Правильность откроется после анализа раунда<span class="kbd-only"> · клавиши 1–' + q.options.length + ", Enter</span></p>" +
+      '<p class="micro">Ответ проверится сразу<span class="kbd-only"> · клавиши 1–' + q.options.length + ", Enter</span></p>") +
       "</section>"
     );
   }
@@ -633,6 +661,7 @@
 
   function screenKey(st) {
     if (view !== "case") return view;
+    if (feedback) return feedback.key; // вердикт — тот же экран, без перехода
     if (briefing) return "briefing";
     const parts = [st.phase, st.caseNumber];
     if (st.round) parts.push(st.round.number, st.round.index);
@@ -679,6 +708,7 @@
     let html;
     if (view === "profile") html = profileView();
     else if (view === "case" && briefing) html = briefingView();
+    else if (view === "case" && feedback) html = questionView(feedback.st, feedback);
     else if (view === "case" && st.phase !== "idle") {
       html = { question: questionView, operation: OpsUI.view, analysis: analysisView, autopsy: autopsyView, closed: closedView }[st.phase](st);
     } else {
@@ -846,12 +876,38 @@
   }
 
   function confirmAnswer() {
-    const before = engine.getState().attempts.length;
+    const shown = engine.getState();
+    const before = shown.attempts.length;
     engine.confirm();
     const after = engine.getState().attempts;
     if (after.length > before) {
-      profile.attempts.push(Object.assign({}, after[after.length - 1], { caseNo: profile.casesOpened, at: Date.now() }));
+      const a = after[after.length - 1];
+      profile.attempts.push(Object.assign({}, a, { caseNo: profile.casesOpened, at: Date.now() }));
+      // Правильность уже проверил движок по проверенной базе; здесь только показываем её
+      const src = BANK.QUESTIONS.find((x) => x.id === a.qid);
+      const d = !a.correct && src.diagnoses ? src.diagnoses[a.chosen] : null;
+      feedback = {
+        st: Object.assign({}, shown, { selected: a.chosen }),
+        key: lastKey,
+        correct: a.correct,
+        chosen: a.chosen,
+        correctOption: src.correct,
+        explanation: src.explanation,
+        diagnosis: d ? d.text : ""
+      };
     }
+  }
+
+  // Вердикт мог оказаться ниже края экрана (телефон) — докручиваем ровно до него
+  function showVerdict() {
+    const v = $(".verdict");
+    if (!v) return;
+    const r = v.getBoundingClientRect();
+    if (r.bottom > window.innerHeight || r.top < 0) v.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
+  }
+
+  function closeFeedback() {
+    feedback = null;
   }
 
   function proceed() {
@@ -878,6 +934,7 @@
       briefing = true;
       view = "case";
       forceEnter = true;
+      feedback = null;
     });
   }
 
@@ -913,7 +970,8 @@
         act(() => { openedHints[st.caseNumber + ":" + st.lastRound.number + ":" + st.autopsy.question.id] = true; }, { guard: false });
         break;
       }
-      case "confirm": act(confirmAnswer); break;
+      case "confirm": act(confirmAnswer, { focus: "fb-next" }); showVerdict(); break;
+      case "fb-next": act(closeFeedback); break;
       case "proceed": act(proceed); break;
       case "skip-scan": {
         const st = engine.getState();
@@ -932,6 +990,11 @@
 
   document.addEventListener("keydown", (e) => {
     if (view !== "case" || briefing || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (feedback) {
+      const tag0 = e.target && e.target.tagName;
+      if (e.key === "Enter" && tag0 !== "BUTTON" && tag0 !== "A") { e.preventDefault(); act(closeFeedback); }
+      return;
+    }
     const st = engine.getState();
     if (st.phase === "question" && /^[1-9]$/.test(e.key)) {
       const i = Number(e.key) - 1;
@@ -946,14 +1009,14 @@
     if (card && st.phase === "question") {
       e.preventDefault();
       const i = Number(card.getAttribute("data-index"));
-      act(() => { engine.select(i); confirmAnswer(); });
+      act(() => { engine.select(i); confirmAnswer(); }, { focus: "fb-next" }); showVerdict();
       return;
     }
     const tag = e.target && e.target.tagName;
     if (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "TEXTAREA") return;
     if (st.phase === "question" && st.selected !== null) {
       e.preventDefault();
-      act(confirmAnswer);
+      act(confirmAnswer, { focus: "fb-next" }); showVerdict();
     } else if (st.phase === "autopsy" || (st.phase === "analysis" && scanned[st.caseNumber + ":" + st.lastRound.number])) {
       e.preventDefault();
       act(proceed);
