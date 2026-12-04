@@ -1,186 +1,271 @@
 /*
- * Общие сценарии проверки — используются и в Node (tests/trainer.test.js),
- * и в браузере (tests.html). Каждый кейс получает assert, createTrainer, QUESTIONS.
+ * Общие сценарии проверки — запускаются в Node (tests/run.js) и в браузере (tests.html).
+ * Каждый кейс: run(assert, env), где env = { bank, createEngine, Analyzer }.
  */
 const TEST_CASES = (function () {
-  // Ответить вариантом с указанным текстом и перейти дальше.
-  function answer(t, text) {
-    const q = t.getState().question;
-    const i = q.options.indexOf(text);
-    if (i < 0) throw new Error("В улике " + q.id + " нет варианта «" + text + "»");
-    t.select(i);
-    t.confirm();
-    t.next();
+  // Часы, которые двигает тест: время ответа измеряется детерминированно.
+  function clock() {
+    let t = 1000;
+    const fn = () => t;
+    fn.tick = (ms) => { t += ms; };
+    return fn;
   }
 
-  function scenario1(t) {
-    answer(t, "5");
-    answer(t, "3");
-    answer(t, "Зачёт");
+  function byId(bank, id) {
+    return bank.QUESTIONS.find((q) => q.id === id);
   }
 
-  const topicStatus = (st, topic) => {
-    const item = st.dossier.find((d) => d.topic === topic);
-    return item ? item.status : undefined;
-  };
+  function wrongIndex(q) {
+    return q.correct === 0 ? 1 : 0;
+  }
+
+  // Пройти текущий раунд: wrongIds — задачи, на которые ответить неверно.
+  function playRound(env, e, wrongIds, opts) {
+    opts = opts || {};
+    const seen = [];
+    while (e.getState().phase === "question") {
+      const st = e.getState();
+      const q = byId(env.bank, st.question.id);
+      seen.push(q.id);
+      if (opts.tick) e._clock.tick(opts.tick);
+      e.select(wrongIds.indexOf(q.id) !== -1 ? wrongIndex(q) : q.correct);
+      e.confirm();
+    }
+    return seen;
+  }
+
+  function newEngine(env) {
+    const c = clock();
+    const e = env.createEngine(env.bank, { now: c });
+    e._clock = c;
+    return e;
+  }
+
+  // Пройти разбор до нового раунда.
+  function skipAutopsy(e) {
+    e.proceed(); // analysis → autopsy
+    let guard = 50;
+    while (e.getState().phase === "autopsy" && guard--) e.proceed();
+  }
 
   return [
     {
-      name: "1) «5», «3», «Зачёт» → 2 из 3; в повторе только вопрос о сигналах",
-      run(assert, createTrainer, QUESTIONS) {
-        const t = createTrainer(QUESTIONS);
-        scenario1(t);
-        let st = t.getState();
-        assert.strictEqual(st.phase, "roundResult");
-        assert.deepStrictEqual(st.roundResult, { correct: 2, total: 3 });
-        assert.strictEqual(st.canRetry, true);
-        t.startRetry();
-        st = t.getState();
-        assert.strictEqual(st.round.type, "retry");
-        assert.strictEqual(st.round.number, 1);
-        assert.strictEqual(st.round.total, 1);
-        assert.strictEqual(st.question.id, 2);
-        assert.strictEqual(st.question.topic, "Циклы");
+      name: "База: 5 тем × 4 задачи, у каждого неверного варианта есть диагноз и шаг рассуждения",
+      run(assert, env) {
+        const { QUESTIONS, TOPICS, MISCONCEPTIONS } = env.bank;
+        assert.strictEqual(QUESTIONS.length, 20);
+        TOPICS.forEach((t) => assert.strictEqual(QUESTIONS.filter((q) => q.topic === t.id).length, 4, t.id));
+        const ids = QUESTIONS.map((q) => q.id);
+        assert.strictEqual(new Set(ids).size, ids.length, "уникальные id");
+        QUESTIONS.forEach((q) => {
+          assert.ok(q.correct >= 0 && q.correct < q.options.length, "correct " + q.id);
+          assert.ok(q.trace.length >= 2 && q.hint && q.explanation, "разбор " + q.id);
+          q.options.forEach((_, i) => {
+            if (i === q.correct) return;
+            const d = q.diagnoses[i];
+            assert.ok(d, "диагноз " + q.id + "/" + i);
+            assert.ok(MISCONCEPTIONS[d.misconception], "заблуждение " + d.misconception);
+            assert.ok(d.failedStep >= 0 && d.failedStep < q.trace.length, "шаг " + q.id + "/" + i);
+          });
+        });
       }
     },
     {
-      name: "2) В повторе «4» → 1 из 1; основная попытка в истории 2/3; finished",
-      run(assert, createTrainer, QUESTIONS) {
-        const t = createTrainer(QUESTIONS);
-        scenario1(t);
-        t.startRetry();
-        answer(t, "4");
-        const st = t.getState();
-        assert.strictEqual(st.phase, "finished");
-        assert.deepStrictEqual(st.roundResult, { correct: 1, total: 1 });
-        assert.strictEqual(st.canRetry, false);
-        assert.deepStrictEqual(st.history, [
-          { label: "Основная попытка", correct: 2, total: 3 },
-          { label: "Повтор № 1", correct: 1, total: 1 }
-        ]);
-      }
-    },
-    {
-      name: "3) restart, всё верно → 3 из 3; finished",
-      run(assert, createTrainer, QUESTIONS) {
-        const t = createTrainer(QUESTIONS);
-        scenario1(t);
-        t.startRetry();
-        answer(t, "4");
-        t.restart();
-        let st = t.getState();
-        assert.deepStrictEqual(st.history, []);
-        assert.deepStrictEqual(st.dossier, []);
+      name: "Сбор улик: 10 задач, по 2 на тему, темы чередуются, правильный ответ не раскрывается",
+      run(assert, env) {
+        const e = newEngine(env);
+        assert.strictEqual(e.getState().phase, "idle");
+        e.start();
+        const st = e.getState();
         assert.strictEqual(st.phase, "question");
-        assert.strictEqual(st.round.number, 0);
-        answer(t, "5");
-        answer(t, "4");
-        answer(t, "Зачёт");
-        st = t.getState();
-        assert.strictEqual(st.phase, "finished");
-        assert.deepStrictEqual(st.roundResult, { correct: 3, total: 3 });
-        assert.deepStrictEqual(st.history, [{ label: "Основная попытка", correct: 3, total: 3 }]);
+        assert.strictEqual(st.round.type, "evidence");
+        assert.strictEqual(st.round.label, "Сбор улик");
+        assert.strictEqual(st.round.total, 10);
+        assert.strictEqual(st.question.correct, undefined, "correct скрыт");
+        assert.strictEqual(st.question.diagnoses, undefined, "диагнозы скрыты");
+        const seen = playRound(env, e, []);
+        assert.deepStrictEqual(seen, ["v1", "l1", "c1", "a1", "f1", "v2", "l2", "c2", "a2", "f2"]);
       }
     },
     {
-      name: "4) 2/3, повтор «3», затем «4» → история 2/3, Повтор № 1 — 0/1, Повтор № 2 — 1/1",
-      run(assert, createTrainer, QUESTIONS) {
-        const t = createTrainer(QUESTIONS);
-        scenario1(t);
-        t.startRetry();
-        answer(t, "3");
-        let st = t.getState();
-        assert.strictEqual(st.phase, "roundResult");
-        assert.deepStrictEqual(st.roundResult, { correct: 0, total: 1 });
-        assert.strictEqual(st.canRetry, true);
-        t.startRetry();
-        st = t.getState();
-        assert.strictEqual(st.round.number, 2);
-        assert.strictEqual(st.question.id, 2);
-        answer(t, "4");
-        st = t.getState();
-        assert.strictEqual(st.phase, "finished");
-        assert.deepStrictEqual(st.history, [
-          { label: "Основная попытка", correct: 2, total: 3 },
-          { label: "Повтор № 1", correct: 0, total: 1 },
-          { label: "Повтор № 2", correct: 1, total: 1 }
-        ]);
+      name: "Всё верно → анализ 10/10 → дело закрыто без разбора",
+      run(assert, env) {
+        const e = newEngine(env);
+        e.start();
+        playRound(env, e, []);
+        let st = e.getState();
+        assert.strictEqual(st.phase, "analysis");
+        assert.strictEqual(st.lastRound.correct, 10);
+        assert.strictEqual(st.nextPlan, null);
+        e.proceed();
+        st = e.getState();
+        assert.strictEqual(st.phase, "closed");
+        assert.deepStrictEqual(st.rounds.map((r) => [r.label, r.correct, r.total]), [["Сбор улик", 10, 10]]);
       }
     },
     {
-      name: "5) confirm без выбора не меняет состояние; двойной confirm не засчитывает вопрос дважды",
-      run(assert, createTrainer, QUESTIONS) {
-        const t = createTrainer(QUESTIONS);
-        const before = JSON.stringify(t.getState());
-        t.confirm();
-        t.next(); // next вне фазы feedback тоже ничего не делает
-        t.startRetry();
-        assert.strictEqual(JSON.stringify(t.getState()), before);
-
-        t.select(1);
-        t.confirm();
-        const afterFirst = JSON.stringify(t.getState());
-        t.confirm();
-        t.select(0); // после confirm выбор не меняется
-        assert.strictEqual(JSON.stringify(t.getState()), afterFirst);
-        assert.strictEqual(t.getState().selected, 1);
-        t.next();
-        answer(t, "4");
-        answer(t, "Зачёт");
-        const st = t.getState();
-        assert.deepStrictEqual(st.roundResult, { correct: 3, total: 3 });
-        assert.strictEqual(st.history.length, 1);
+      name: "Разбор идёт только по ошибкам; повтор = ошибки + по одному новому заданию на слабую тему",
+      run(assert, env) {
+        const e = newEngine(env);
+        e.start();
+        playRound(env, e, ["v1", "l2"]);
+        let st = e.getState();
+        assert.strictEqual(st.lastRound.correct, 8);
+        assert.deepStrictEqual(st.lastRound.wrong, ["v1", "l2"]);
+        assert.deepStrictEqual(st.nextPlan, { repeat: 2, fresh: 2, total: 4 });
+        e.proceed();
+        st = e.getState();
+        assert.strictEqual(st.phase, "autopsy");
+        assert.strictEqual(st.autopsy.total, 2);
+        assert.strictEqual(st.autopsy.question.id, "v1");
+        assert.strictEqual(st.autopsy.correctOption, 1);
+        e.proceed();
+        assert.strictEqual(e.getState().autopsy.question.id, "l2");
+        e.proceed();
+        st = e.getState();
+        assert.strictEqual(st.phase, "question");
+        assert.strictEqual(st.round.type, "reinvestigation");
+        assert.strictEqual(st.round.label, "Повторное расследование № 1");
+        const seen = [];
+        while (e.getState().phase === "question") {
+          const q = e.getState().question;
+          seen.push([q.id, q.isRepeat, q.isFresh]);
+          e.select(byId(env.bank, q.id).correct);
+          e.confirm();
+        }
+        // Верно решённые задачи не повторяются; новое задание — сразу после ошибки по теме
+        assert.deepStrictEqual(seen, [["v1", true, false], ["v3", false, true], ["l2", true, false], ["l3", false, true]]);
+        assert.strictEqual(e.getState().phase, "analysis");
+        e.proceed();
+        assert.strictEqual(e.getState().phase, "closed");
       }
     },
     {
-      name: "6) diagnosis соответствует выбранному неверному варианту; при верном — null",
-      run(assert, createTrainer, QUESTIONS) {
-        const t = createTrainer(QUESTIONS);
-        t.select(0); // «3»
-        t.confirm();
-        let fb = t.getState().feedback;
-        assert.strictEqual(fb.isCorrect, false);
-        assert.strictEqual(fb.correctOption, 1);
-        assert.strictEqual(fb.diagnosis, QUESTIONS[0].diagnoses[0]);
-        assert.strictEqual(fb.explanation, QUESTIONS[0].explanation);
-
-        const t2 = createTrainer(QUESTIONS);
-        t2.select(2); // «6»
-        t2.confirm();
-        assert.strictEqual(t2.getState().feedback.diagnosis, QUESTIONS[0].diagnoses[2]);
-
-        t.next();
-        t.select(1); // «3» сигнала
-        t.confirm();
-        assert.strictEqual(t.getState().feedback.diagnosis, QUESTIONS[1].diagnoses[1]);
-        t.next();
-        t.select(1); // «Незачёт»
-        t.confirm();
-        assert.strictEqual(t.getState().feedback.diagnosis, QUESTIONS[2].diagnoses[1]);
-
-        const t3 = createTrainer(QUESTIONS);
-        t3.select(1); // «5» — верно
-        t3.confirm();
-        fb = t3.getState().feedback;
-        assert.strictEqual(fb.isCorrect, true);
-        assert.strictEqual(fb.diagnosis, null);
+      name: "Снова ошибся — задача остаётся в следующем раунде; новые задания темы заканчиваются",
+      run(assert, env) {
+        const e = newEngine(env);
+        e.start();
+        playRound(env, e, ["v1"]);
+        skipAutopsy(e);
+        playRound(env, e, ["v1", "v3"]); // повтор 1: v1 снова неверно, новое v3 тоже
+        let st = e.getState();
+        assert.deepStrictEqual(st.lastRound.wrong, ["v1", "v3"]);
+        skipAutopsy(e);
+        st = e.getState();
+        assert.strictEqual(st.round.label, "Повторное расследование № 2");
+        const seen = playRound(env, e, ["v4"]); // v4 — последнее неиспользованное задание темы
+        assert.deepStrictEqual(seen, ["v1", "v3", "v4"]);
+        skipAutopsy(e);
+        // Новых заданий по теме больше нет — повторяется только ошибка
+        const seen3 = playRound(env, e, []);
+        assert.deepStrictEqual(seen3, ["v4"]);
+        e.proceed();
+        st = e.getState();
+        assert.strictEqual(st.phase, "closed");
+        assert.deepStrictEqual(st.rounds.map((r) => r.correct + "/" + r.total),
+          ["9/10", "0/2", "2/3", "1/1"]);
       }
     },
     {
-      name: "7) dossier: после сценария 1 «Циклы» = needsReview, после сценария 2 — solved",
-      run(assert, createTrainer, QUESTIONS) {
-        const t = createTrainer(QUESTIONS);
-        assert.deepStrictEqual(t.getState().dossier, []);
-        scenario1(t);
-        let st = t.getState();
-        assert.strictEqual(topicStatus(st, "Циклы"), "needsReview");
-        assert.strictEqual(topicStatus(st, "Переменные"), "solved");
-        assert.strictEqual(topicStatus(st, "Условия"), "solved");
-        t.startRetry();
-        answer(t, "4");
-        st = t.getState();
-        assert.strictEqual(topicStatus(st, "Циклы"), "solved");
-        assert.deepStrictEqual(st.dossier.map((d) => d.topic), ["Переменные", "Циклы", "Условия"]);
+      name: "confirm без выбора ничего не делает; ответ засчитывается один раз",
+      run(assert, env) {
+        const e = newEngine(env);
+        e.start();
+        const before = JSON.stringify(e.getState());
+        e.confirm();
+        e.proceed(); // вне analysis/autopsy — тоже ничего
+        assert.strictEqual(JSON.stringify(e.getState()), before);
+        e.select(1);
+        e.confirm();
+        e.confirm(); // вторая задача ещё без выбора
+        const st = e.getState();
+        assert.strictEqual(st.attempts.length, 1);
+        assert.strictEqual(st.round.index, 1);
+        assert.strictEqual(st.selected, null);
+      }
+    },
+    {
+      name: "Поведение: время ответа, смены выбора, «сомнение» и подсказка фиксируются",
+      run(assert, env) {
+        const e = newEngine(env);
+        e.start();
+        e._clock.tick(4200);
+        e.select(1); // верный для v1
+        e.select(0); // сменил на неверный
+        e.useHint();
+        assert.ok(e.getState().question.hint, "подсказка видна после useHint");
+        e.confirm();
+        const a = e.getState().attempts[0];
+        assert.strictEqual(a.timeMs, 4200);
+        assert.strictEqual(a.changes, 1);
+        assert.strictEqual(a.sawCorrect, true);
+        assert.strictEqual(a.hintUsed, true);
+        assert.strictEqual(a.misconception, "assign_no_change");
+        assert.strictEqual(e.getState().question.hint, null, "подсказка следующей задачи закрыта");
+      }
+    },
+    {
+      name: "TRACE SCANNER: сквозное заблуждение, сомнение, поспешность и корневая причина",
+      run(assert, env) {
+        const A = env.Analyzer;
+        const mk = (qid, topic, misconception, extra) =>
+          Object.assign({ qid, topic, correct: false, misconception, round: 0, timeMs: 20000, sawCorrect: false, hintUsed: false }, extra || {});
+        const attempts = [
+          mk("v3", "vars", "swap_illusion", { timeMs: 3000 }),
+          mk("a4", "arrays", "swap_illusion", { timeMs: 2000 }),
+          mk("l1", "loops", "off_by_one", { sawCorrect: true }),
+          { qid: "c1", topic: "cond", correct: true, round: 0, timeMs: 8000 }
+        ];
+        const p = A.scan(attempts, env.bank);
+        const kinds = p.map((x) => x.kind);
+        assert.ok(kinds.indexOf("cross") !== -1, "сквозной паттерн");
+        assert.deepStrictEqual(p.find((x) => x.kind === "cross").evidence, ["v3", "a4"]);
+        assert.ok(kinds.indexOf("doubt") !== -1, "сомнение");
+        assert.ok(kinds.indexOf("rush") !== -1, "поспешность");
+        const root = p.find((x) => x.kind === "root");
+        assert.ok(root && root.text.indexOf("«Циклы»") !== -1, "корневая причина: массивы ← циклы");
+        // Без ошибок — без паттернов
+        assert.deepStrictEqual(A.scan([attempts[3]], env.bank), []);
+      }
+    },
+    {
+      name: "MASTERY TRACKER: 2 верных = 75% (освоено), ошибка откатывает, подсказка даёт меньше",
+      run(assert, env) {
+        const A = env.Analyzer;
+        const ok = (hint) => ({ topic: "vars", correct: true, hintUsed: !!hint });
+        const bad = { topic: "vars", correct: false };
+        const get = (list) => A.mastery(list, env.bank).find((t) => t.topic === "vars");
+        assert.strictEqual(get([]).status, "unseen");
+        assert.strictEqual(get([ok(), ok()]).mastery, 75);
+        assert.strictEqual(get([ok(), ok()]).status, "mastered");
+        assert.strictEqual(get([ok(), ok(), bad]).mastery, 38);
+        assert.strictEqual(get([ok(), ok(), bad]).status, "weak");
+        assert.strictEqual(get([ok(true)]).mastery, 25);
+        const stats = A.misconceptionStats([
+          { qid: "v1", correct: false, misconception: "assign_no_change" },
+          { qid: "v1", correct: true }
+        ], env.bank);
+        assert.deepStrictEqual(stats.map((x) => [x.key, x.count, x.resolved]), [["assign_no_change", 1, true]]);
+      }
+    },
+    {
+      name: "Сохранение: exportState → новый движок продолжает с той же задачи",
+      run(assert, env) {
+        const e = newEngine(env);
+        e.start();
+        e.select(0);
+        e.confirm();
+        e.select(2);
+        const saved = JSON.parse(JSON.stringify(e.exportState()));
+        const e2 = env.createEngine(env.bank, { now: () => 0, saved });
+        const a = e.getState(), b = e2.getState();
+        assert.strictEqual(b.phase, "question");
+        assert.strictEqual(b.question.id, a.question.id);
+        assert.strictEqual(b.selected, 2);
+        assert.strictEqual(b.attempts.length, 1);
+        // Битое сохранение игнорируется
+        const e3 = env.createEngine(env.bank, { saved: { v: 1, phase: "question", round: { queue: ["zz"] } } });
+        assert.strictEqual(e3.getState().phase, "idle");
       }
     }
   ];
