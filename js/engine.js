@@ -34,6 +34,7 @@ function createEngine(bank, opts) {
   const TOPICS = bank.TOPICS;
   const now = opts.now || (() => Date.now());
   const PER_TOPIC = opts.perTopic || 2;
+  const MAX_HINT = 3;               // уровни подсказок в операции
   const OPS = opts.ops || [];       // [{ id, topic }] — операции с кодом, по одной на тему
   const opById = {};
   OPS.forEach((o) => { opById[o.id] = o; });
@@ -63,7 +64,7 @@ function createEngine(bank, opts) {
       rounds: [],       // итоги завершённых раундов
       seen: [],         // задачи, уже выданные в этом деле
       autopsyIndex: 0,
-      op: null          // ход текущей операции: { runs, failed, misconception, solved, hintUsed, revealed }
+      op: null          // ход текущей операции: { runs, failed, misconception, solved, hintLevel, revealed }
 
     };
   }
@@ -80,7 +81,7 @@ function createEngine(bank, opts) {
   function resetAnswer() {
     const id = s.round ? s.round.queue[s.round.index] : null;
     s.op = id && opById[id]
-      ? { runs: 0, failed: 0, misconception: null, solved: false, hintUsed: false, revealed: false }
+      ? { runs: 0, failed: 0, misconception: null, solved: false, hintLevel: 0, revealed: false }
       : null;
     if (s.round) s.phase = s.op ? "operation" : "question";
     s.selected = null;
@@ -124,7 +125,14 @@ function createEngine(bank, opts) {
   }
 
   function useHint() {
-    if (s.phase === "operation") { s.op.hintUsed = true; return; }
+    if (s.phase === "operation") {
+      // Подсказки операции открываются по уровням: 1 — направление, 2 — план,
+      // 3 — заготовка кода (только после хотя бы одного неудачного запуска).
+      const next = s.op.hintLevel + 1;
+      if (next > MAX_HINT || (next === MAX_HINT && s.op.failed < 1)) return;
+      s.op.hintLevel = next;
+      return;
+    }
     if (s.phase !== "question") return;
     s.hintUsed = true;
   }
@@ -142,7 +150,7 @@ function createEngine(bank, opts) {
   function opReveal() {
     if (s.phase !== "operation") return;
     s.op.revealed = true;
-    s.op.hintUsed = true;
+    s.op.hintLevel = MAX_HINT;
   }
 
   function finishOperation() {
@@ -163,7 +171,8 @@ function createEngine(bank, opts) {
       timeMs: Math.max(0, now() - s.shownAt),
       changes: 0,
       sawCorrect: false,
-      hintUsed: o.hintUsed,
+      hintUsed: o.hintLevel > 0,
+      hintLevel: o.revealed ? MAX_HINT + 1 : o.hintLevel,
       runs: o.runs,
       failedRuns: o.failed,
       revealed: o.revealed
@@ -217,7 +226,7 @@ function createEngine(bank, opts) {
       correct: quiz.length - wrong.length,
       total: quiz.length,
       wrong,
-      ops: ops.map((a) => ({ id: a.qid, topic: a.topic, firstTry: a.correct, runs: a.runs, revealed: a.revealed }))
+      ops: ops.map((a) => ({ id: a.qid, topic: a.topic, firstTry: a.correct, runs: a.runs, revealed: a.revealed, hintLevel: a.hintLevel }))
     });
     s.selected = null;
     s.op = null;
@@ -325,7 +334,8 @@ function createEngine(bank, opts) {
 
   function publicOperation() {
     const id = s.round.queue[s.round.index];
-    return Object.assign({ id, topic: opById[id].topic, topicName: topicName[opById[id].topic] }, s.op);
+    return Object.assign({ id, topic: opById[id].topic, topicName: topicName[opById[id].topic], maxHint: MAX_HINT,
+      hintUsed: s.op.hintLevel > 0 }, s.op);
   }
 
   const copyRound = (x) => Object.assign({}, x, { wrong: x.wrong.slice(), ops: (x.ops || []).map((o) => Object.assign({}, o)) });

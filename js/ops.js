@@ -40,11 +40,11 @@ const OpsUI = (function () {
 
   function droneSVG() {
     return '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<g stroke="#C9A86A" stroke-width="2.2" stroke-linecap="round"><line x1="10" y1="10" x2="30" y2="30"/><line x1="30" y1="10" x2="10" y2="30"/></g>' +
-      '<g class="rotors" fill="rgba(201,168,106,0.22)" stroke="#C9A86A" stroke-width="1.5">' +
+      '<g stroke="#E9E4D8" stroke-width="2.2" stroke-linecap="round"><line x1="10" y1="10" x2="30" y2="30"/><line x1="30" y1="10" x2="10" y2="30"/></g>' +
+      '<g class="rotors" fill="rgba(233,228,216,0.1)" stroke="#E9E4D8" stroke-width="1.5">' +
       '<circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></g>' +
-      '<circle cx="20" cy="20" r="8" fill="#1A1D24" stroke="#D9BC85" stroke-width="2.2"/>' +
-      '<circle cx="20" cy="20" r="3.4" fill="#7FA3B8"/></svg>';
+      '<circle cx="20" cy="20" r="8" fill="#141518" stroke="#E9E4D8" stroke-width="2.2"/>' +
+      '<circle cx="20" cy="20" r="3.4" fill="#C4604E"/></svg>';
   }
 
   function tileContent(c) {
@@ -95,6 +95,7 @@ const OpsUI = (function () {
     const draft = ctx.drafts[l.id] !== undefined ? ctx.drafts[l.id] : l.starter;
     const preview = l.create(Levels.rng(1));
     const pct = Math.round((st.round.index / st.round.total) * 100);
+    const loc = ctx.locations[l.topic];
     return (
       '<section class="screen ops">' +
       ctx.stageTag(1, st.round.label) +
@@ -103,12 +104,11 @@ const OpsUI = (function () {
       '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
       '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>" +
-      ctx.adaBlock(l.story) +
-      '<div class="chips"><span class="chip chip-topic">Закрепление темы: ' + ctx.esc(op.topicName) + "</span>" +
-      '<span class="chip">Обязательно · пиши код сам</span></div>' +
+      ctx.caseFile({ icon: loc.icon, place: l.place, suspect: loc.suspect, role: loc.role, story: l.story, speaker: "Ада, аналитик" }) +
       '<div class="ops-grid">' +
       '<section class="card ops-code" aria-label="Программа для дрона">' +
-      '<div class="op-goal"><span class="card-kicker">ЗАДАНИЕ · ' + ctx.esc(l.place.toUpperCase()) + "</span><p>" + ctx.esc(l.goal) + "</p></div>" +
+      '<div class="task-line"><span class="task-label">Задание · закрепление темы «' + ctx.esc(op.topicName) + "»</span>" +
+      '<p class="task-text">' + ctx.esc(l.goal) + "</p></div>" +
       '<ul class="op-api" aria-label="Доступные команды">' + l.api.map((a) =>
         "<li><code>" + ctx.esc(a[0]) + "</code><span>" + ctx.esc(a[1]) + "</span></li>").join("") + "</ul>" +
       '<div class="editor">' +
@@ -146,13 +146,32 @@ const OpsUI = (function () {
     );
   }
 
+  // Лесенка подсказок: направление → план → заготовка кода (после неудачного запуска)
   function hintHTML(op) {
     const l = level();
+    const max = op.maxHint || l.hints.length;
     let html = "";
-    if (op.hintUsed) {
-      html += '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">💡</span><p><b>Подсказка.</b> ' + ctx.esc(l.hint) + "</p></div>";
-    } else {
-      html += '<button type="button" class="btn btn-ghost btn-sm" data-action="op-hint" id="op-hint">💡 Подсказка</button>';
+    for (let i = 0; i < op.hintLevel && i < l.hints.length; i++) {
+      const isCode = i === l.hints.length - 1;
+      html += '<div class="hint-box hint-l' + (i + 1) + '" role="note">' +
+        '<span class="hint-n" aria-hidden="true">' + (i + 1) + "</span><div>" +
+        '<span class="hint-title">Подсказка ' + (i + 1) + " из " + max + " · " + Levels.HINT_TITLES[i] + "</span>" +
+        (isCode
+          ? '<pre class="hint-code"><code>' + ctx.esc(l.hints[i]) + "</code></pre>" +
+            '<p class="micro">Замени ___ своими значениями.</p>' +
+            (op.solved ? "" : '<button type="button" class="btn btn-ghost btn-sm" data-action="op-skeleton">Вставить заготовку в редактор</button>')
+          : "<p>" + ctx.esc(l.hints[i]) + "</p>") +
+        "</div></div>";
+    }
+    if (!op.solved && op.hintLevel < max) {
+      const next = op.hintLevel + 1;
+      const locked = next === max && op.failed < 1;
+      html += locked
+        ? '<p class="micro hint-lock">🔒 Подсказка ' + next + " из " + max + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() +
+          " — откроется после первого запуска. Сначала попробуй сам.</p>"
+        : '<button type="button" class="btn btn-ghost btn-sm" data-action="op-hint" id="op-hint">💡 ' +
+          (op.hintLevel ? "Ещё подсказка" : "Подсказка") + " " + next + " из " + max + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() + "</button>";
+      if (!op.hintLevel) html += '<p class="micro">Чем глубже подсказка, тем меньше тема засчитывается в освоение.</p>';
     }
     if (!op.solved && !op.revealed && op.failed >= REVEAL_AFTER) {
       html += '<p class="micro">Не получается уже ' + op.failed + " раза — можно открыть эталонное решение. Запустить его всё равно нужно самому.</p>" +
@@ -478,11 +497,31 @@ const OpsUI = (function () {
         ta.focus();
         break;
       }
-      case "op-hint":
+      case "op-hint": {
+        const before = ctx.operation().hintLevel;
         ctx.onHint();
+        const op = ctx.operation();
+        if (op.hintLevel === before) return;
         refreshHint();
-        ctx.announce("Подсказка: " + level().hint);
+        ctx.announce("Подсказка " + op.hintLevel + ": " + level().hints[op.hintLevel - 1]);
+        const boxes = document.querySelectorAll("#op-hint-area .hint-box");
+        if (boxes.length) boxes[boxes.length - 1].scrollIntoView({ block: "nearest" });
+        const nextBtn = $("#op-hint");
+        if (nextBtn) nextBtn.focus({ preventScroll: true });
         break;
+      }
+      case "op-skeleton": {
+        const ta = editor();
+        if (!ta || running || ta.readOnly) return;
+        const sk = level().hints[level().hints.length - 1];
+        if (ta.value !== level().starter && ta.value !== sk &&
+            !window.confirm("Заменить твой код заготовкой? Текущий код пропадёт.")) return;
+        ta.value = sk;
+        onInput();
+        ctx.announce("Заготовка вставлена в редактор. Замени пропуски ___ значениями.");
+        ta.focus();
+        break;
+      }
       case "op-reveal": {
         const ta = editor();
         if (!ta || running) return;

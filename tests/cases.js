@@ -137,6 +137,38 @@ const TEST_CASES = (function () {
       }
     },
     {
+      name: "Подсказки в операции: три уровня по очереди, заготовка — только после неудачного запуска, освоение растёт меньше",
+      run(assert, env) {
+        env.Levels.LIST.forEach((l) => {
+          assert.strictEqual(l.hints.length, 3, l.id + ": три подсказки");
+          assert.ok(l.hints[2].indexOf("___") !== -1, l.id + ": заготовка с пропусками");
+          assert.ok(!env.Levels.runAll(l, l.hints[2], env.Levels.rng(1)).ok, l.id + ": заготовка сама не решает задачу");
+        });
+        const ops = env.Levels.LIST.map((l) => ({ id: l.id, topic: l.topic }));
+        const e = env.createEngine(env.bank, { now: () => 0, ops });
+        e.start();
+        ["v1", "v2"].forEach((id) => { e.select(byId(env.bank, id).correct); e.confirm(); });
+        assert.strictEqual(e.getState().phase, "operation");
+        e.useHint();
+        e.useHint();
+        e.useHint(); // заготовка ещё закрыта
+        assert.strictEqual(e.getState().operation.hintLevel, 2);
+        e.opRun({ ok: false });
+        e.useHint();
+        assert.strictEqual(e.getState().operation.hintLevel, 3);
+        e.useHint();
+        assert.strictEqual(e.getState().operation.hintLevel, 3, "не больше трёх");
+        e.opRun({ ok: true });
+        e.proceed();
+        const att = e.getState().attempts.find((a) => a.kind === "op");
+        assert.strictEqual(att.hintLevel, 3);
+        // Освоение: верная операция с подсказкой 1 даёт больше, чем с заготовкой
+        const m = (lvl) => env.Analyzer.mastery([{ qid: "op_vars", topic: "vars", kind: "op", correct: true, hintLevel: lvl }], env.bank)
+          .find((t) => t.topic === "vars").mastery;
+        assert.ok(m(0) > m(1) && m(1) > m(2) && m(2) > m(3), [m(0), m(1), m(2), m(3)].join(" "));
+      }
+    },
+    {
       name: "Всё верно → анализ 10/10 → дело закрыто без разбора",
       run(assert, env) {
         const e = newEngine(env);

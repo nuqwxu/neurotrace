@@ -130,6 +130,19 @@
       '<div><span class="ada-name">Ада · аналитик</span><p>' + esc(text) + "</p></div></div>";
   }
 
+  // Сюжетный блок «из материалов дела»: место, подозреваемый, крупный текст истории
+  function caseFile(o) {
+    return '<article class="case-file">' +
+      '<p class="cf-meta"><span class="cf-icon" aria-hidden="true">' + o.icon + "</span>" +
+      '<span class="cf-place">' + esc(o.place) + "</span>" +
+      (o.suspect ? '<span class="cf-suspect">подозреваемый: <b>' + esc(o.suspect) + "</b>" + (o.role ? ", " + esc(o.role) : "") + "</span>" : "") +
+      (o.note ? '<span class="scene-note">' + esc(o.note) + "</span>" : "") + "</p>" +
+      '<p class="story-lead">' + esc(o.story) + "</p>" +
+      (o.speaker ? '<p class="cf-speaker">— ' + esc(o.speaker) + "</p>" : "") +
+      (o.extra || "") +
+      "</article>";
+  }
+
   function cityStrip(st) {
     const city = Story.city(st, BANK);
     const fixed = city.filter((c) => c.status === "restored").length;
@@ -245,11 +258,10 @@
       '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
       '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>" +
-      adaBlock(Story.ada(st, null, BANK)) +
-      '<article class="card evidence scan">' +
-      '<p class="scene"><span class="scene-icon" aria-hidden="true">' + loc.icon + '</span><span class="scene-place">' +
-      esc(loc.place) + "</span>" + (q.isRepeat ? '<span class="scene-note">повторный осмотр</span>' : "") + "</p>" +
-      (q.story ? '<p class="story-line">' + esc(q.story) + "</p>" : "") +
+      caseFile({ icon: loc.icon, place: loc.place, suspect: loc.suspect, role: loc.role, story: q.story,
+        note: q.isRepeat ? "повторный осмотр" : "", extra: adaBlock(Story.ada(st, null, BANK)) }) +
+      '<article class="card evidence">' +
+      '<span class="task-label">Улика · что нужно установить</span>' +
       '<div class="chips">' +
       '<span class="chip chip-topic">' + esc(q.topicName) + "</span>" +
       '<span class="chip chip-level"><span class="dots" aria-hidden="true">' + levelDots + "</span>Уровень " + q.level + "</span>" +
@@ -771,6 +783,8 @@
 
   OpsUI.init({
     esc,
+    caseFile,
+    locations: LOCATIONS,
     adaBlock,
     heading,
     stageTag,

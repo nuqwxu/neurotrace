@@ -1,23 +1,25 @@
-/* NEUROTRACE — AI Research Lab / Digital Forensics. Mobile-first. */
+/* NEUROTRACE — минималистичный детектив. Mobile-first. */
 
 :root {
-  --bg: #12141A;
-  --card: #1A1D24;
-  --card-2: #21252D;
-  --primary: #C9A86A;
-  --secondary: #7FA3B8;
-  --success: #8DB38B;
-  --error: #CF7F6E;
-  --text: #E6E1D6;
-  --muted: #A39E92;
-  --line: rgba(201, 168, 106, 0.16);
-  --line-strong: rgba(201, 168, 106, 0.38);
-  --grad: linear-gradient(120deg, #D9BC85 0%, #B8925A 100%);
-  --thread: #A85A4A;
+  /* Минималистичный детектив: тёмная бумага, светлые чернила, одна красная нить */
+  --bg: #0F1012;
+  --card: #141518;
+  --card-2: #1A1B1F;
+  --primary: #E9E4D8;      /* чернила/бумага — основной контраст */
+  --accent: #C4604E;       /* красная нить, штамп, текущий шаг */
+  --secondary: #9DB0BC;
+  --success: #8FB08D;
+  --error: #D07A68;
+  --text: #E9E4D8;
+  --muted: #8F8A80;
+  --line: rgba(233, 228, 216, 0.09);
+  --line-strong: rgba(233, 228, 216, 0.2);
+  --grad: linear-gradient(var(--accent), var(--accent));
+  --thread: #C4604E;
   --serif: "Playfair Display", Georgia, "Times New Roman", serif;
   --font: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --r: 16px;
+  --r: 6px;
   --tap: 48px;
 }
 
@@ -830,3 +832,170 @@ code { font-family: var(--mono); }
   }
   .scan::after { display: none; }
 }
+
+
+/* ═════════ Минималистичная тема: плоско, тонкие линии, крупный сюжет ═════════ */
+
+body { background: var(--bg); }
+body::before, body::after { content: none; }
+
+.topbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid var(--line); }
+.logo { font: 700 1rem/1 var(--mono); letter-spacing: 0.18em; }
+.logo-word span { background: none; color: var(--accent); -webkit-text-fill-color: currentColor; }
+.nav-btn { border-radius: 0; border: 0; border-bottom: 1px solid transparent; padding: 8px 4px; margin: 0 8px; }
+.nav-btn.is-active { background: none; border-color: transparent; border-bottom-color: var(--accent); color: var(--text); }
+.ai-chip { border: 0; padding: 0; color: var(--muted); }
+.ai-chip::before { color: var(--muted); }
+
+.stepper { gap: 0; padding-bottom: 0; }
+.stepper li { border-radius: 0; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px 10px; color: #6E6A63; }
+.stepper .st-n { border: 0; width: auto; height: auto; font-size: 0.68rem; }
+.stepper li.done .st-n { background: none; color: var(--muted); }
+.stepper li.now { background: none; border-color: var(--accent); color: var(--text); }
+.stepper li.now .st-n { background: none; color: var(--accent); }
+
+.main { padding-top: 36px; }
+.screen { gap: 24px; }
+.screen-title { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 600; }
+.stage-tag { color: var(--muted); letter-spacing: 0.18em; font-size: 0.7rem; }
+.stage-dot { width: 6px; height: 6px; background: var(--accent); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  border-radius: var(--r);
+  padding: 20px;
+}
+.card-kicker { color: var(--muted); letter-spacing: 0.18em; }
+.card-title { font-weight: 600; }
+.scan::after { content: none; }
+
+.btn { border-radius: var(--r); font-weight: 600; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.btn-primary { background: var(--primary); color: #0F1012; box-shadow: none; }
+.btn-primary:hover:not(:disabled) { filter: none; background: #FFFFFF; box-shadow: none; }
+.btn-primary:disabled { background: #222327; color: #6E6A63; }
+.btn-ghost { background: transparent; border-color: var(--line-strong); }
+.btn-ghost:hover { background: rgba(233, 228, 216, 0.05); border-color: rgba(233, 228, 216, 0.35); }
+
+.progress { height: 2px; background: var(--line); border-radius: 0; }
+.progress span { border-radius: 0; }
+
+/* Главная */
+.eyebrow { color: var(--muted); }
+.hero-title { font-weight: 600; }
+.grad { background: none; color: var(--accent); -webkit-text-fill-color: currentColor; font-style: italic; }
+.mechanics { gap: 0; border-top: 1px solid var(--line); }
+.mech, .mech:hover { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; transform: none; box-shadow: none; padding: 16px 0; }
+@media (min-width: 1000px) { .mech, .mech:hover { border-bottom: 0; border-right: 1px solid var(--line); padding: 16px 18px; } .mech:last-child { border-right: 0; } }
+.mech-num { color: var(--accent); }
+.mech-title { color: var(--text); }
+.mech p { color: var(--muted); }
+.flow { background: none; border: 0; padding: 0; }
+.flow-n { border-color: var(--line-strong); color: var(--muted); }
+.story-teaser, .brief-card { background: none; border: 0; border-left: 2px solid var(--accent); border-radius: 0; padding: 4px 0 4px 24px; }
+.story-teaser .story-text:first-of-type, .brief-card .story-text:first-child {
+  font-size: clamp(1.25rem, 2.6vw, 1.55rem); line-height: 1.5;
+}
+.brief-card .story-text { font-family: var(--serif); font-size: 1.12rem; line-height: 1.6; color: #D9D4C8; }
+.brief-list b { color: var(--text); }
+
+/* Сюжет — главный текст экрана */
+.case-file {
+  position: relative;
+  padding: 6px 0 6px 24px;
+  border-left: 2px solid var(--accent);
+  display: grid;
+  gap: 10px;
+}
+.cf-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font: 500 0.72rem var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.cf-icon { font-size: 0.95rem; letter-spacing: 0; }
+.cf-place { color: var(--accent); }
+.cf-suspect { text-transform: none; letter-spacing: 0.02em; font-size: 0.8rem; }
+.cf-suspect b { color: var(--text); font-weight: 600; }
+.story-lead {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 2.8vw, 1.6rem);
+  line-height: 1.5;
+  color: var(--text);
+  max-width: 62ch;
+}
+.cf-speaker { margin: 0; font: italic 0.9rem var(--serif); color: var(--muted); }
+.case-file .ada { margin-top: 4px; }
+.scene-note { color: var(--accent); border-color: rgba(196, 96, 78, 0.5); text-transform: none; letter-spacing: 0.02em; }
+
+.ada { background: none; border: 0; border-left: 1px solid var(--line-strong); border-radius: 0; padding: 2px 0 2px 14px; }
+.ada p { color: #C9C4B8; font-size: 0.95rem; }
+.ada-avatar { width: 26px; height: 26px; font-size: 0.8rem; background: transparent; color: var(--secondary); border: 1px solid var(--secondary); }
+.ada-name { color: var(--muted); }
+
+/* Задание — компактно и сдержанно */
+.task-label { display: block; margin-bottom: 8px; font: 500 0.68rem var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.evidence::before { content: "ВЕЩДОК"; top: 16px; right: 18px; font-size: 0.62rem; color: var(--accent); border: 1px solid rgba(196, 96, 78, 0.6); border-radius: 2px; transform: rotate(3deg); opacity: 0.9; }
+.evidence .chips:first-child, .evidence .chips { padding-right: 90px; }
+.q-text { font-size: 1rem; font-weight: 600; color: #D9D4C8; margin: 0 0 10px !important; }
+.chips { gap: 6px; margin-bottom: 10px; }
+.chip { border-radius: 2px; font-size: 0.68rem; padding: 2px 8px; background: none; border-color: var(--line); }
+.chip-topic { color: var(--text); border-color: var(--line-strong); background: none; }
+.chip-fresh { background: none; }
+.chip-repeat { color: var(--accent); border-color: rgba(196, 96, 78, 0.5); background: none; }
+.dots i.on { background: var(--text); }
+.code { background: #0B0C0E; border-color: var(--line); border-radius: var(--r); font-size: 0.95rem; }
+.tk-kw { color: #E0C48E; }
+
+.option { border-radius: var(--r); border-color: var(--line-strong); background: transparent; min-height: 58px; }
+.option:hover { transform: none; border-color: rgba(233, 228, 216, 0.45); }
+.option.is-selected { background: rgba(233, 228, 216, 0.06); border-color: var(--text); box-shadow: none; }
+.opt-key { border-radius: 2px; width: 28px; height: 28px; }
+.option.is-selected .opt-key { background: var(--text); color: var(--bg); }
+
+.hint-box { background: none; border: 0; border-left: 1px solid var(--secondary); border-radius: 0; padding: 4px 0 4px 14px; }
+
+/* Доска подозреваемых */
+.city-item { background: none; border-radius: 0; border: 0; border-top: 2px solid var(--line-strong); padding: 10px 0 0; }
+.c-restored { border-top-color: var(--success); }
+.c-broken { border-top-color: var(--accent); background: none; }
+.c-place { font-family: var(--serif); font-size: 1.02rem; font-weight: 600; }
+.c-icon { display: none; }
+
+/* Выезд на место */
+.task-line { display: grid; gap: 2px; }
+.task-line .task-label { margin-bottom: 2px; }
+.task-text { margin: 0 !important; font-size: 0.95rem; color: #D9D4C8; }
+.op-api { font-size: 0.8rem; gap: 2px; }
+.op-api code { color: var(--text); background: none; border: 1px solid var(--line); border-radius: 2px; }
+.editor { border-radius: var(--r); background: #0B0C0E; border-color: var(--line-strong); }
+.editor:focus-within { border-color: var(--text); box-shadow: none; }
+.gutter { background: #0B0C0E; }
+.gutter .is-active { background: var(--text); }
+.gutter .is-error { background: var(--accent); }
+.editor-band { background: rgba(233, 228, 216, 0.06); border-left-color: var(--text); }
+.editor-band.is-error { background: rgba(196, 96, 78, 0.12); border-left-color: var(--accent); }
+.field { border-radius: var(--r); background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / calc(100% / var(--w)) calc(100% / var(--h)),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / calc(100% / var(--w)) calc(100% / var(--h)),
+    #0B0C0E; border-color: var(--line-strong); }
+.console { background: #0B0C0E; border-radius: var(--r); }
+.op-speed select { border-radius: var(--r); background: transparent; }
+.op-res { border-left-width: 2px; }
+.op-res-title { font-weight: 600; font-size: 1.25rem; }
+
+/* Лесенка подсказок */
+.op-help { gap: 10px; width: 100%; }
+.hint-box.hint-l1, .hint-box.hint-l2, .hint-box.hint-l3 { display: flex; gap: 12px; width: 100%; }
+.hint-l2 { border-left-color: #C9B27E; }
+.hint-l3 { border-left-color: var(--accent); }
+.hint-n { flex: none; font: 600 0.75rem var(--mono); color: var(--muted); padding-top: 2px; }
+.hint-title { display: block; font: 500 0.68rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.hint-box p { font-size: 0.93rem; }
+.hint-code { margin: 6px 0; padding: 10px 12px; background: #0B0C0E; border: 1px solid var(--line); border-radius: var(--r); font: 0.85rem/1.6 var(--mono); overflow-x: auto; color: #D9D4C8; }
+.hint-lock { color: #77736B; }
+.op-sum li { background: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: 6px 0; }
+
+/* Разбор, профиль, итог */
+.pattern { background: none; border-radius: 0; }
+.stat { background: none; border: 0; border-top: 1px solid var(--line-strong); border-radius: 0; }
+.stat b { font-family: var(--serif); font-weight: 600; }
+.closed-badge { background: none; border: 1px solid var(--success); box-shadow: none; }
+.footer { border-top: 1px solid var(--line); }

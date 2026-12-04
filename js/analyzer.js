@@ -13,6 +13,10 @@ const Analyzer = (function () {
   "use strict";
 
   const RUSH_MS = 6000;      // «поспешный» ответ — быстрее 6 секунд
+  // Прирост освоения за верный ответ: без подсказки 0.5; в операциях — по уровню
+  // подсказки (направление 0.4, план 0.3, заготовка 0.2); в викторине с подсказкой 0.25.
+  const OP_GAIN = [0.5, 0.4, 0.3, 0.2, 0.15];
+  const gain = (a) => (a.kind === "op" ? OP_GAIN[Math.min(a.hintLevel || 0, 4)] : a.hintUsed ? 0.25 : 0.5);
   const MASTERED = 75;       // % освоения, после которого тема «освоена»
   const WEAK = 40;
 
@@ -48,7 +52,7 @@ const Analyzer = (function () {
       const list = attempts.filter((a) => a.topic === t.id);
       let m = 0;
       list.forEach((a) => {
-        if (a.correct) m += (1 - m) * (a.hintUsed ? 0.25 : 0.5);
+        if (a.correct) m += (1 - m) * gain(a);
         else m -= m * 0.5;
       });
       const pct = Math.round(m * 100);

@@ -8,6 +8,9 @@
  *   Levels.runAll(level, source, rng)   — выполнить целиком (для тестов)
  *   Levels.rng(seed)                    — детерминированный генератор случайных чисел
  *
+ * У каждого уровня три подсказки: hints[0] — направление мысли, hints[1] — конкретный
+ * план, hints[2] — заготовка кода с пропусками ___ (открывается после неудачного запуска).
+ *
  * Раскладка поля случайна при каждом запуске: решение должно работать
  * для любой раскладки, а не для одной увиденной.
  */
@@ -108,7 +111,11 @@ const Levels = (function () {
         ["unlock(code)", "ввести код в сейф под дроном"]
       ],
       starter: "# Код сейфа = число с терминала × 2 + 1.\n# Число меняется при каждом запуске — его нужно прочитать.\n# Дрон ходит командой move(RIGHT), сейф — в 4 клетках правее.\nn = read()\ncode = n\n# дойди до сейфа и введи код: unlock(code)\n",
-      hint: "Переменная code должна получить значение n * 2 + 1. Сейф — в 4 клетках правее.",
+      hints: [
+        "Число с терминала меняется при каждом запуске, поэтому его нельзя вписать в код. Сначала прочитай его в переменную, а уже потом вычисли из неё новую.",
+        "Код: code = n * 2 + 1. Умножение выполняется раньше сложения, скобки не нужны. Сейф в 4 клетках правее: 4 раза move(RIGHT), потом unlock(code).",
+        "n = read()\ncode = n * ___ + ___\nfor i in range(___):\n    move(RIGHT)\nunlock(code)"
+      ],
       solution: "n = read()\ncode = n * 2 + 1\nfor i in range(4):\n    move(RIGHT)\nunlock(code)\n",
       create(r) {
         const w = makeWorld(5, 1, 0, 0);
@@ -185,7 +192,11 @@ const Levels = (function () {
       ],
       maxLines: 5,
       starter: "# 8 колоколов справа от дрона. Позвони в каждый: ring().\n# Не больше 5 строк кода — используй цикл.\nmove(RIGHT)\nring()\n",
-      hint: "Шаг вправо и звонок повторяются 8 раз. Оба действия — внутри цикла, с отступом 4 пробела.",
+      hints: [
+        "«Шаг вправо» и «позвонить» повторяются одинаково для каждого колокола. Всё, что повторяется, — это тело цикла.",
+        "Нужно ровно 8 повторов: range(8). Внутри цикла две команды, обе с отступом 4 пробела: сначала move(RIGHT), потом ring().",
+        "for i in range(___):\n    ___\n    ___"
+      ],
       solution: "for i in range(8):\n    move(RIGHT)\n    ring()\n",
       create() {
         const w = makeWorld(9, 1, 0, 0);
@@ -238,7 +249,11 @@ const Levels = (function () {
         ["if условие:", "выполнить блок, только если условие истинно"]
       ],
       starter: "# Под дроном 8 турникетов. scan() вернёт \"ok\" или \"broken\".\n# Почини только сломанные: fix().\nfor i in range(8):\n    # проверь турникет под дроном\n    if i < 7:\n        move(RIGHT)\n",
-      hint: "Внутри цикла перед шагом добавь проверку: if scan() == \"broken\": и под ней, с отступом, fix().",
+      hints: [
+        "У каждого турникета задай вопрос: «он сломан?» Чинить нужно, только если ответ «да», — это условие if.",
+        "Внутри цикла, перед шагом: if scan() == \"broken\": и под ним, с отступом, fix(). Сравнение пишется двойным ==, строка — в кавычках.",
+        "for i in range(8):\n    if scan() == ___:\n        ___\n    if i < 7:\n        move(RIGHT)"
+      ],
       solution: "for i in range(8):\n    if scan() == \"broken\":\n        fix()\n    if i < 7:\n        move(RIGHT)\n",
       create(r) {
         const w = makeWorld(8, 1, 0, 0);
@@ -312,7 +327,11 @@ const Levels = (function () {
         ["collect()", "взять коробку под дроном"]
       ],
       starter: "boxes = shelf()      # например [7, 3, 12, 5, 9, 1]\nbest = 0             # индекс самой тяжёлой коробки\n# найди best: пройди по индексам for i in range(len(boxes)):\n\nfor i in range(best):\n    move(RIGHT)\ncollect()\n",
-      hint: "Сравнивай boxes[i] с boxes[best]: если текущая тяжелее — запомни best = i. Индексы начинаются с 0, и дрон тоже стоит на коробке 0.",
+      hints: [
+        "Поиск максимума: держи в памяти «лучшую на данный момент» коробку и сравнивай с ней каждую следующую. Запоминай индекс, а не вес — дрону нужно знать, куда ехать.",
+        "Пройди for i in range(len(boxes)): если boxes[i] > boxes[best], то best = i. Дрон уже стоит на коробке 0, поэтому после цикла ему нужно ровно best шагов вправо.",
+        "boxes = shelf()\nbest = 0\nfor i in range(len(boxes)):\n    if boxes[i] > boxes[___]:\n        best = ___\nfor i in range(best):\n    move(RIGHT)\ncollect()"
+      ],
       solution: "boxes = shelf()\nbest = 0\nfor i in range(len(boxes)):\n    if boxes[i] > boxes[best]:\n        best = i\nfor i in range(best):\n    move(RIGHT)\ncollect()\n",
       create(r) {
         const w = makeWorld(6, 1, 0, 0);
@@ -377,7 +396,11 @@ const Levels = (function () {
       ],
       requireFunction: true,
       starter: "# 20 роботов на участке 5 × 4. Почини всех: fix().\n# Опиши свою функцию через def и вызови её несколько раз.\ndef fix_row():\n    # почини ряд из 5 роботов, двигаясь вправо\n    pass\n\nfix_row()\n",
-      hint: "Внутри fix_row: 4 раза «fix() и шаг вправо», потом fix() на последнем. После ряда вернись влево и спустись вниз — и так 4 ряда.",
+      hints: [
+        "Участок — это 4 одинаковых ряда. Опиши ремонт одного ряда в функции, а потом вызови её для каждого ряда.",
+        "В ряду 5 роботов, а шагов вправо между ними 4: четыре раза «fix() и шаг вправо», затем ещё один fix(). После ряда вернись на 4 клетки влево и спустись move(DOWN) — кроме последнего ряда.",
+        "def fix_row():\n    for i in range(___):\n        fix()\n        move(RIGHT)\n    ___\n\ndef back():\n    for i in range(4):\n        move(LEFT)\n\nfor r in range(4):\n    fix_row()\n    back()\n    if r < ___:\n        move(DOWN)"
+      ],
       solution: "def fix_row():\n    for i in range(4):\n        fix()\n        move(RIGHT)\n    fix()\n\ndef back():\n    for i in range(4):\n        move(LEFT)\n\nfor r in range(4):\n    fix_row()\n    back()\n    if r < 3:\n        move(DOWN)\n",
       create() {
         const w = makeWorld(5, 4, 0, 0);
@@ -473,8 +496,9 @@ const Levels = (function () {
   }
 
   const byId = (id) => LIST.find((l) => l.id === id) || null;
+  const HINT_TITLES = ["Направление", "План", "Заготовка кода"];
 
-  return { LIST, byId, prepare, finish, runAll, rng, CONSTANTS };
+  return { LIST, byId, prepare, finish, runAll, rng, CONSTANTS, HINT_TITLES };
 })();
 
 if (typeof module !== "undefined" && module.exports) {
