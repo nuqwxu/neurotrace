@@ -6,7 +6,7 @@
   "use strict";
 
   // Короткий SHA коммита сборки — показывается в подвале.
-  const VERSION = "472c52a";
+  const VERSION = "3726ca2";
 
   const BANK = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS };
   const stored = Store.load();
