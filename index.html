@@ -2,10 +2,16 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>NEUROTRACE — Every mistake tells a story</title>
   <meta name="description" content="NEUROTRACE — адаптивный тренажёр по алгоритмам: находит закономерности в ошибках, показывает, на каком шаге свернуло рассуждение, и подбирает задания по слабым темам.">
   <meta name="theme-color" content="#13110F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NEUROTRACE">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:title" content="NEUROTRACE — Every mistake tells a story">
   <meta property="og:description" content="Адаптивный тренажёр по алгоритмам: разбор ошибок, нейропрофиль и повторное расследование.">
@@ -30,8 +36,8 @@
         <span class="logo-word">NEURO<span>TRACE</span></span>
       </button>
       <nav class="topnav" aria-label="Разделы">
-        <button type="button" class="nav-btn" data-action="nav-case" id="nav-case">Расследование</button>
-        <button type="button" class="nav-btn" data-action="nav-profile" id="nav-profile">Нейропрофиль</button>
+        <button type="button" class="nav-btn" data-action="nav-case" id="nav-case"><span class="nl-long">Расследование</span><span class="nl-short">Дело</span></button>
+        <button type="button" class="nav-btn" data-action="nav-profile" id="nav-profile"><span class="nl-long">Нейропрофиль</span><span class="nl-short">Профиль</span></button>
       </nav>
       <span class="ai-chip" id="ai-chip"></span>
     </div>

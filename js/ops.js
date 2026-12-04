@@ -88,6 +88,13 @@ const OpsUI = (function () {
     return "Участок " + world.w + " на " + world.h + ". Дрон в клетке (" + world.drone.x + ", " + world.drone.y + ").";
   }
 
+  // Панель символов для телефона: Tab, скобки и двоеточие на экранной клавиатуре спрятаны глубоко
+  const CODE_KEYS = [["⇥", "    ", "Отступ"], ["(", "("], [")", ")"], [":", ":"], ["=", " = "], ["_", "_"], ["[", "["], ["]", "]"], ["+", " + "], ["↵", "\n", "Новая строка"]];
+  function keysHTML() {
+    return '<div class="code-keys" id="op-keys" role="toolbar" aria-label="Символы для кода">' + CODE_KEYS.map((k) =>
+      '<button type="button" class="code-key" data-key="' + ctx.esc(k[1]) + '"' + (k[2] ? ' aria-label="' + k[2] + '"' : "") + ">" + ctx.esc(k[0]) + "</button>").join("") + "</div>";
+  }
+
   function view(st) {
     const op = st.operation;
     const l = Levels.byId(op.id);
@@ -116,8 +123,8 @@ const OpsUI = (function () {
       '<div class="editor-band" id="op-band" hidden></div>' +
       '<textarea id="op-code" class="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"' +
       ' aria-label="Код программы для дрона" aria-describedby="op-editor-help">' + ctx.esc(draft) + "</textarea>" +
-      "</div>" +
-      '<p class="micro" id="op-editor-help">Tab — отступ 4 пробела · Ctrl/⌘ + Enter — запуск · Esc, затем Tab — выйти из редактора</p>' +
+      "</div>" + keysHTML() +
+      '<p class="micro kbd-only" id="op-editor-help">Tab — отступ 4 пробела · Ctrl/⌘ + Enter — запуск · Esc, затем Tab — выйти из редактора</p>' +
       '<div class="actions op-actions">' +
       '<button type="button" class="btn ' + (op.solved ? "btn-ghost" : "btn-primary") + '" data-action="op-run" id="op-run">▶ Запустить</button>' +
       '<button type="button" class="btn btn-ghost" data-action="op-stop" id="op-stop" disabled>■ Стоп</button>' +
@@ -239,6 +246,10 @@ const OpsUI = (function () {
   }
 
   // ───────── Редактор ─────────
+
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
 
   function editor() {
     return $("#op-code");
@@ -370,6 +381,12 @@ const OpsUI = (function () {
     const me = { cancelled: false };
     running = me;
     setRunning(true);
+    // Телефон: прячем клавиатуру и показываем поле, чтобы было видно, что делает дрон
+    if (window.matchMedia && window.matchMedia("(max-width: 759px)").matches) {
+      ta.blur();
+      const f = $("#op-field");
+      if (f) f.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+    }
     setStatus("ВЫПОЛНЯЕТСЯ");
     drawWorld(run.world);
     drawConsole(run.out);
@@ -476,6 +493,22 @@ const OpsUI = (function () {
     });
     const sp = $("#op-speed");
     if (sp) sp.addEventListener("change", () => { speed = Number(sp.value); });
+    const keys = $("#op-keys");
+    if (keys) {
+      // pointerdown не забирает фокус у редактора — экранная клавиатура не закрывается
+      keys.addEventListener("pointerdown", (e) => { if (e.target.closest(".code-key")) e.preventDefault(); });
+      keys.addEventListener("click", (e) => {
+        const k = e.target.closest(".code-key");
+        if (!k || ta.readOnly || running) return;
+        let text = k.getAttribute("data-key");
+        if (text === "\n") {
+          // Новая строка с тем же отступом (и +4 после двоеточия)
+          const v = ta.value, ls = lineStart(v, ta.selectionStart), line = v.slice(ls, ta.selectionStart);
+          text = "\n" + (line.match(/^ */)[0]) + (/:\s*$/.test(line) ? "    " : "");
+        }
+        insertText(ta, text);
+      });
+    }
     marked = { line: null, error: false };
     updateGutter(null);
     placeDrone(level().create(Levels.rng(1)));

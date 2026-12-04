@@ -357,7 +357,7 @@
       ">Зафиксировать ответ</button>" +
       (q.hint ? "" : '<button type="button" class="btn btn-ghost" data-action="hint" data-focus="hint">💡 Подсказка</button>') +
       "</div>" +
-      '<p class="micro">Правильность откроется после анализа раунда · клавиши 1–' + q.options.length + ", Enter</p>" +
+      '<p class="micro">Правильность откроется после анализа раунда<span class="kbd-only"> · клавиши 1–' + q.options.length + ", Enter</span></p>" +
       "</section>"
     );
   }
