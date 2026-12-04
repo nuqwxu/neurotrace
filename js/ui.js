@@ -615,28 +615,9 @@
   function analysisView(st) {
     const r = st.lastRound;
     const key = st.caseNumber + ":" + r.number;
-    if (st.mode === "express" && scanned[key]) return expressResultView(st);
-    if (!scanned[key]) {
-      const steps = [
-        L("Сопоставляю ответы с проверенной базой"),
-        L("Ищу повторяющиеся заблуждения"),
-        L("Сравниваю время ответов и смены выбора"),
-        L("Обновляю нейропрофиль")
-      ];
-      return (
-        '<section class="screen analysis">' +
-        stageTag(2, r.label) +
-        heading(L("Анализ раунда")) +
-        '<div class="card scanner" aria-busy="true">' +
-        '<div class="scanner-visual" aria-hidden="true"><span class="scan-beam"></span>' +
-        Array.from({ length: 24 }, (_, i) => '<i style="--i:' + i + '"></i>').join("") + "</div>" +
-        '<ol class="scan-steps">' + steps.map((s) => "<li>" + s + "</li>").join("") + "</ol>" +
-        "</div>" +
-        L('<div class="actions"><button type="button" class="btn btn-ghost" data-action="skip-scan" data-focus="skip-scan">Показать результат</button></div>') +
-        "</section>"
-      );
-    }
-
+    // Итог показывается сразу, без анимации «сканирования»
+    scanned[key] = true;
+    if (st.mode === "express") return expressResultView(st);
     const roundAttempts = st.attempts.filter((a) => a.round === r.number && a.kind !== "op");
     const topics = Analyzer.roundTopics(roundAttempts, BANK);
     const patterns = Analyzer.scan(st.attempts, BANK);
@@ -917,7 +898,7 @@
     if (st.round) parts.push(st.round.number, st.round.index);
     if (st.operation && st.operation.solved) parts.push("solved");
     if (st.autopsy) parts.push(st.autopsy.index);
-    if (st.phase === "analysis") parts.push(scanned[st.caseNumber + ":" + st.lastRound.number] ? "res" : "scan");
+    if (st.phase === "analysis") parts.push("res");
     return parts.join(":");
   }
 
@@ -1000,10 +981,6 @@
         const el = document.querySelector('[data-focus="' + keep + '"]');
         if (el && !el.disabled) el.focus({ preventScroll: true });
       }
-      // Анализ ещё «сканирует» — продолжаем анимацию после перерисовки
-      if (view === "case" && st.phase === "analysis" && !scanned[st.caseNumber + ":" + st.lastRound.number]) {
-        runScan(st.caseNumber + ":" + st.lastRound.number);
-      }
     }
   }
 
@@ -1076,27 +1053,12 @@
   function onEnter(st) {
     if (view !== "case" || briefing) return;
     if (st.phase === "analysis") {
-      const key = st.caseNumber + ":" + st.lastRound.number;
-      if (!scanned[key]) runScan(key);
-      else announce(L("Раскрыто улик: {n} из {m}", { n: st.lastRound.correct, m: st.lastRound.total }));
+      announce(L("Раскрыто улик: {n} из {m}", { n: st.lastRound.correct, m: st.lastRound.total }));
     } else if (st.phase === "autopsy") {
       loadExplanation(st);
     } else if (st.phase === "closed") {
       announce(L("Дело закрыто."));
     }
-  }
-
-  function runScan(key) {
-    const items = document.querySelectorAll(".scan-steps li");
-    const delay = reduceMotion() ? 0 : 420;
-    announce(L("Анализирую ответы…"));
-    items.forEach((li, i) => {
-      scanTimers.push(setTimeout(() => li.classList.add("done"), delay * (i + 1)));
-    });
-    scanTimers.push(setTimeout(() => {
-      scanned[key] = true;
-      render();
-    }, delay * (items.length + 1) + (reduceMotion() ? 0 : 250)));
   }
 
   function loadExplanation(st) {
@@ -1345,12 +1307,6 @@
       case "fb-next": act(closeFeedback); break;
       case "viz": showViz(); break;
       case "proceed": act(proceed); break;
-      case "skip-scan": {
-        const st = engine.getState();
-        clearScan();
-        act(() => { scanned[st.caseNumber + ":" + st.lastRound.number] = true; });
-        break;
-      }
       case "reset-profile":
         if (window.confirm(L("Удалить нейропрофиль и текущее дело из этого браузера?"))) {
           Store.clear();
