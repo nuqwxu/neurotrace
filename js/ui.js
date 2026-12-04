@@ -132,7 +132,8 @@
 
   // Сюжетный блок «из материалов дела»: место, подозреваемый, крупный текст истории
   function caseFile(o) {
-    return '<article class="case-file">' +
+    return '<article class="case-file' + (o.topic ? " has-place" : "") + '">' +
+      (o.topic ? '<div class="cf-art">' + Art.place(o.topic) + "</div>" : "") +
       '<p class="cf-meta"><span class="cf-icon" aria-hidden="true">' + o.icon + "</span>" +
       '<span class="cf-place">' + esc(o.place) + "</span>" +
       (o.suspect ? '<span class="cf-suspect">подозреваемый: <b>' + esc(o.suspect) + "</b>" + (o.role ? ", " + esc(o.role) : "") + "</span>" : "") +
@@ -221,7 +222,7 @@
         body = '<p class="sc-sub sc-lead">' + esc(sc.text) + "</p>" +
           '<ul class="suspects">' + TOPICS.map((t, k) => {
             const loc = LOCATIONS[t.id];
-            return '<li class="suspect" style="--i:' + k + '"><span class="sp-icon" aria-hidden="true">' + loc.icon + "</span>" +
+            return '<li class="suspect" style="--i:' + k + '">' + Art.portrait(t.id) +
               '<b class="sp-name">' + esc(loc.suspect) + '</b><span class="sp-role">' + esc(loc.role) + "</span>" +
               '<span class="sp-topic">' + esc(t.name) + "</span></li>";
           }).join("") + "</ul>";
@@ -231,7 +232,8 @@
           '<div class="actions sc-go"><button type="button" class="btn btn-primary" data-action="begin" data-focus="begin">Выехать на место →</button></div>' +
           '<p class="micro">Клавиши 1–4 — выбор, Enter — ответ. Подсказки — только по кнопке.</p>';
       }
-      return '<div class="scene-block sc-' + sc.kind + '" data-scene="' + i + '">' + body + "</div>";
+      const art = sc.art ? '<div class="sc-art">' + Art.scene(sc.art) + "</div>" : "";
+      return '<div class="scene-block sk-' + sc.kind + (art ? " has-art" : "") + '" data-scene="' + i + '">' + body + art + "</div>";
     }).join("");
     return (
       '<section class="screen briefing story-scroll">' +
@@ -267,7 +269,7 @@
       '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
       '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>" +
-      caseFile({ icon: loc.icon, place: loc.place, suspect: loc.suspect, role: loc.role, story: q.story,
+      caseFile({ topic: q.topic, icon: loc.icon, place: loc.place, suspect: loc.suspect, role: loc.role, story: q.story,
         note: q.isRepeat ? "повторный осмотр" : "", extra: adaBlock(Story.ada(st, null, BANK)) }) +
       '<article class="card evidence">' +
       '<span class="task-label">Улика · что нужно установить</span>' +
@@ -457,7 +459,9 @@
       '<div class="closed-hero">' +
       heading("Дело № " + profile.casesOpened + " закрыто", "closed-title") +
       '<ol class="final-clues">' + Story.FINAL_CLUES.map((c, i) => '<li style="--i:' + i + '">' + esc(c) + "</li>").join("") + "</ol>" +
-      '<p class="killer" style="--i:' + Story.FINAL_CLUES.length + '"><span class="killer-label">Убийца</span>' +
+      '<p class="killer" style="--i:' + Story.FINAL_CLUES.length + '">' +
+      '<span class="killer-art">' + Art.portrait(TOPICS.find((t) => LOCATIONS[t.id].suspect === Story.KILLER).id, "is-killer") + "</span>" +
+      '<span class="killer-label">Убийца</span>' +
       '<span class="killer-name">' + esc(Story.KILLER) + '</span><span class="stamp" aria-hidden="true">виновна</span></p>' +
       '<p class="final-motive" style="--i:' + (Story.FINAL_CLUES.length + 1) + '">' + esc(Story.MOTIVE) + " " + esc(Story.finaleSummary(st)) + "</p>" +
       '<p class="sr-only">' + esc(Story.finale(st, BANK)) + "</p>" +
@@ -787,7 +791,7 @@
       case "story-next": scrollToScene(document.querySelector('.scene-block[data-scene="1"]')); break;
       case "story-skip": {
         document.querySelectorAll(".scene-block").forEach((el) => el.classList.add("is-in"));
-        scrollToScene(document.querySelector(".scene-block.sc-task"), '[data-action="begin"]');
+        scrollToScene(document.querySelector(".scene-block.sk-task"), '[data-action="begin"]');
         break;
       }
       case "select": {

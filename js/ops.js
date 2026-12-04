@@ -104,7 +104,7 @@ const OpsUI = (function () {
       '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
       '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>" +
-      ctx.caseFile({ icon: loc.icon, place: l.place, suspect: loc.suspect, role: loc.role, story: l.story, speaker: "Ада, аналитик" }) +
+      ctx.caseFile({ topic: l.topic, icon: loc.icon, place: l.place, suspect: loc.suspect, role: loc.role, story: l.story, speaker: "Ада, аналитик" }) +
       '<div class="ops-grid">' +
       '<section class="card ops-code" aria-label="Программа для дрона">' +
       '<div class="task-line"><span class="task-label">Задание · закрепление темы «' + ctx.esc(op.topicName) + "»</span>" +

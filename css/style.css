@@ -850,8 +850,8 @@ code { font-family: var(--mono); }
   display: flex; flex-direction: column; justify-content: center; gap: 14px;
   padding: 40px 0;
 }
-.scene-block.sc-time { min-height: calc(88vh - 120px); justify-content: center; }
-.scene-block.sc-task { min-height: 80vh; }
+.scene-block.sk-time { min-height: calc(88vh - 120px); justify-content: center; }
+.scene-block.sk-task { min-height: 80vh; }
 .scene-block > * { opacity: 0; transform: translateY(26px); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(.2,.7,.2,1); }
 .scene-block > *:nth-child(2) { transition-delay: 0.25s; }
 .scene-block > *:nth-child(3) { transition-delay: 0.5s; }
@@ -952,7 +952,7 @@ code { font-family: var(--mono); }
 .final-clues { list-style: none; margin: 8px 0 0; padding: 0 0 0 20px; border-left: 2px solid var(--accent); display: grid; gap: 6px; }
 .final-clues li { font-family: var(--serif); font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: #CFCABF; }
 .killer { margin: 18px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
-.killer-label { width: 100%; font: 500 0.75rem var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.killer-label { flex-basis: 100%; order: -1; font: 500 0.75rem var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
 .killer-name { font-family: var(--serif); font-size: clamp(2.6rem, 9vw, 5rem); line-height: 1.05; font-weight: 600; }
 .stamp {
   font: 700 clamp(0.8rem, 2vw, 1rem) var(--mono); letter-spacing: 0.24em; text-transform: uppercase;
@@ -966,6 +966,73 @@ code { font-family: var(--mono); }
 .is-entering .final-motive { animation: fadeUp 0.6s ease 4.7s both; }
 .is-entering .closed .city, .is-entering.closed > .city, .is-entering.closed > .grid-2, .is-entering.closed > .actions { animation: fadeUp 0.6s ease 5s both; }
 
+/* ───────── Иллюстрации ───────── */
+
+.art { display: block; width: 100%; height: auto; overflow: visible; }
+.art .d { fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.art .dim { stroke: #5E5A54; }
+.art .ac { stroke: var(--accent); }
+.art .chalk { stroke: #CFCABF; stroke-width: 2; opacity: 0.75; }
+.art .trail { fill: none; stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.art .trail.dim { stroke: #5E5A54; }
+.art .trail.ac { stroke: var(--accent); }
+.art .fill-ac { fill: var(--accent); }
+.art .star { fill: #8F8A80; }
+.art text { font-family: var(--mono); }
+.art .marker { font-size: 13px; fill: var(--accent); font-weight: 700; }
+.art .tape { font-size: 11px; letter-spacing: 0.2em; fill: var(--accent); }
+.art .print { font-size: 26px; fill: #8F8A80; }
+.art .code-in { font-size: 13px; }
+.art .ac-text { fill: var(--accent); }
+
+/* Прорисовка линией: элементы .d рисуются, .f проявляются после */
+@keyframes draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+.scene-block .art .d, .is-entering .case-file .art .d, .is-entering .killer-art .d { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.scene-block.is-in .art .d, .is-entering .case-file .art .d, .is-entering .killer-art .d {
+  animation: draw 1.4s cubic-bezier(.4,0,.2,1) both; animation-delay: calc(0.3s + var(--k, 0) * 0.09s);
+}
+.scene-block .art .f { opacity: 0; }
+.scene-block.is-in .art .f { animation: appear 0.8s ease 1.4s both; }
+.scene-block.is-in .art .print { animation-delay: calc(0.6s + var(--n, 0) * 0.25s); }
+.scene-block.is-in .art .blink { animation: appear 0.8s ease 1.4s both, blinkOn 2.4s steps(1) 2.4s infinite; }
+@keyframes blinkOn { 0%, 70% { opacity: 1; } 71%, 85% { opacity: 0.25; } 86% { opacity: 1; } }
+.scene-block.is-in .art .hover { animation: hover 3s ease-in-out 1.6s infinite; }
+@keyframes hover { 50% { transform: translateY(-6px); } }
+.reveal-done .art .d, .reveal-done .art .f { animation: none !important; stroke-dashoffset: 0; opacity: 1; }
+
+/* Сцены с картинкой: текст слева, рисунок справа (на телефоне — рисунок сверху) */
+.scene-block.has-art { display: grid; grid-template-columns: 1fr; align-content: center; gap: 14px; }
+.scene-block.has-art > *:not(.sc-art) { grid-column: 1; }
+.sc-art { max-width: 460px; width: 100%; order: -1; }
+@media (min-width: 900px) {
+  .scene-block.has-art { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); column-gap: 48px; }
+  .sc-art { order: 0; grid-column: 2; grid-row: 1 / span 8; align-self: center; }
+}
+@media (max-width: 899px) { .sc-art { max-height: 34vh; } .sc-art .art { max-height: 34vh; width: auto; max-width: 100%; } }
+.scene-block > .sc-art { transition-delay: 0s; }
+
+/* Портреты подозреваемых */
+.suspect .portrait { width: 72px; height: auto; margin-bottom: 6px; }
+.suspect .art .d { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.is-in .suspect .art .d { animation: draw 1.1s ease both; animation-delay: calc(0.6s + var(--i, 0) * 0.18s + var(--k, 0) * 0.06s); }
+.reveal-done .suspect .art .d { animation: none; stroke-dashoffset: 0; }
+
+/* Место происшествия в карточке улики */
+.case-file.has-place { grid-template-columns: minmax(0, 1fr); }
+.cf-art { display: none; }
+@media (min-width: 760px) {
+  .case-file.has-place { grid-template-columns: minmax(0, 1fr) 150px; column-gap: 28px; }
+  .case-file.has-place > *:not(.cf-art) { grid-column: 1; }
+  .cf-art { display: block; grid-column: 2; grid-row: 1 / span 4; align-self: center; opacity: 0.9; }
+}
+
+/* Портрет убийцы в финале */
+.killer-art { width: 92px; flex: none; }
+.killer-art .portrait { width: 92px; }
+.is-entering .killer-art { animation: fadeUp 0.6s ease 3.3s both; }
+.is-entering .killer-art .d { animation-delay: calc(3.4s + var(--k, 0) * 0.08s); }
+
 /* ───────── Меньше движения ───────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -976,6 +1043,8 @@ code { font-family: var(--mono); }
   }
   .scan::after { display: none; }
   .reveal, .scene-block > *, .suspect, .sc-steps li { opacity: 1 !important; transform: none !important; }
+  .art .d { stroke-dashoffset: 0 !important; }
+  .art .f { opacity: 1 !important; }
 }
 
 
