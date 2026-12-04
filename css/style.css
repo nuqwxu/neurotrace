@@ -2065,3 +2065,14 @@ html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
 /* Главная папка — темнее остальных листов */
 .b-hero.folder { background-color: #161210; }
 .b-hero .folder-tab { background: #161210; }
+
+/* Логотип: знак «след» (N из линии, последний штрих и точка — красные) + строчный вордмарк */
+.logo { font: 800 1.2rem/1 var(--font); letter-spacing: -0.03em; gap: 9px; }
+.logo-word { color: var(--text); }
+.logo-word span { color: var(--accent); }
+.logo-mark { flex: none; transition: transform 0.25s ease; }
+.logo:hover .logo-mark { transform: translateY(-1px); }
+@media (max-width: 560px) {
+  .logo { font-size: 1.02rem; letter-spacing: -0.02em; gap: 7px; }
+  .logo .logo-mark { width: 24px; height: 24px; }
+}
