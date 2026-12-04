@@ -44,7 +44,7 @@ const OpsUI = (function () {
       '<g class="rotors" fill="rgba(233,228,216,0.1)" stroke="#E9E4D8" stroke-width="1.5">' +
       '<circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></g>' +
       '<circle cx="20" cy="20" r="8" fill="#141518" stroke="#E9E4D8" stroke-width="2.2"/>' +
-      '<circle cx="20" cy="20" r="3.4" fill="#D64545"/></svg>';
+      '<circle cx="20" cy="20" r="3.4" fill="#E53030"/></svg>';
   }
 
   function tileContent(c) {

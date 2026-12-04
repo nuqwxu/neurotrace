@@ -12,7 +12,7 @@ const KnowledgeMap = (function () {
     funcs: [332, 62],
     arrays: [332, 228]
   };
-  const COLORS = { unseen: "#5C5F68", weak: "#E06666", learning: "#7FA3B8", mastered: "#8DB38B" };
+  const COLORS = { unseen: "#5C5F68", weak: "#F05A5A", learning: "#7FA3B8", mastered: "#8DB38B" };
   const STATUS_TEXT = { unseen: "не исследована", weak: "слабое место", learning: "в процессе", mastered: "освоена" };
   const R = 30;
   const C = 2 * Math.PI * R;
