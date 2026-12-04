@@ -3,62 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NEUROTRACE — Дело о сломанном алгоритме</title>
-  <meta name="description" content="NEUROTRACE — детективный тренажёр по алгоритмам: восстанови алгоритм сломанного робота-звонаря по трём уликам — переменные, циклы, условия.">
-  <meta name="theme-color" content="#0B0F17">
+  <title>NEUROTRACE — Every mistake tells a story</title>
+  <meta name="description" content="NEUROTRACE — адаптивный тренажёр по алгоритмам: находит закономерности в ошибках, показывает, на каком шаге свернуло рассуждение, и подбирает задания по слабым темам.">
+  <meta name="theme-color" content="#0D0B14">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="NEUROTRACE — Дело о сломанном алгоритме">
-  <meta property="og:description" content="Детективный тренажёр по алгоритмам: улики, диагноз ошибок и следственные эксперименты.">
+  <meta property="og:title" content="NEUROTRACE — Every mistake tells a story">
+  <meta property="og:description" content="Адаптивный тренажёр по алгоритмам: разбор ошибок, нейропрофиль и повторное расследование.">
   <meta property="og:locale" content="ru_RU">
-  <meta property="og:image" content="favicon.svg">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">Перейти к расследованию</a>
+  <canvas id="neural-bg" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
 
-  <header class="masthead">
-    <div class="masthead-inner">
-      <div class="brand">
-        <span class="brand-logo" aria-hidden="true">🔍</span>
-        <div>
-          <p class="brand-name">NEUROTRACE</p>
-          <p class="brand-sub">Дело о сломанном алгоритме</p>
-        </div>
-      </div>
-      <button type="button" class="btn btn-ghost" data-action="restart">Новое дело</button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="logo" data-action="home" aria-label="NEUROTRACE — на главную">
+        <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+          <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>
+          <path d="M5 22 L12 10 L19 18 L27 6" fill="none" stroke="url(#lg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="5" cy="22" r="2.6" fill="#A78BFA"/><circle cx="12" cy="10" r="2.6" fill="#A78BFA"/>
+          <circle cx="19" cy="18" r="2.6" fill="#38BDF8"/><circle cx="27" cy="6" r="2.6" fill="#38BDF8"/>
+          <path d="M19 18 L24 26" stroke="#F87171" stroke-width="2" stroke-dasharray="2 2"/>
+          <circle cx="24" cy="26" r="2.2" fill="#F87171"/>
+        </svg>
+        <span class="logo-word">NEURO<span>TRACE</span></span>
+      </button>
+      <nav class="topnav" aria-label="Разделы">
+        <button type="button" class="nav-btn" data-action="nav-case" id="nav-case">Расследование</button>
+        <button type="button" class="nav-btn" data-action="nav-profile" id="nav-profile">Нейропрофиль</button>
+      </nav>
+      <span class="ai-chip" id="ai-chip"></span>
     </div>
+    <ol class="stepper" id="stepper" aria-label="Этапы расследования" hidden></ol>
   </header>
 
-  <div class="layout">
-    <main id="main" class="stage">
-      <div id="screen"></div>
-    </main>
-
-    <aside class="sidebar" aria-label="Материалы расследования">
-      <section class="panel" aria-labelledby="journal-title">
-        <h2 id="journal-title" class="panel-title">Журнал расследования</h2>
-        <ol id="journal" class="journal"></ol>
-      </section>
-      <section class="panel" aria-labelledby="board-title">
-        <h2 id="board-title" class="panel-title">Досье</h2>
-        <ul id="board" class="board"></ul>
-      </section>
-    </aside>
-  </div>
+  <main id="main" class="main">
+    <div id="screen"></div>
+  </main>
 
   <footer class="footer">
-    <p>NEUROTRACE v1.0 · команда Carpe Diem · <span id="build"></span> · <a href="tests.html">тесты</a></p>
+    <p>NEUROTRACE · IT FEST 2026 · команда Carpe Diem · <span id="build"></span> · <a href="tests.html">тесты</a></p>
   </footer>
 
   <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-  <div id="confetti" class="confetti" aria-hidden="true"></div>
+  <noscript><p class="noscript">Для работы NEUROTRACE нужен включённый JavaScript.</p></noscript>
 
-  <noscript><p class="noscript">Для расследования нужен включённый JavaScript.</p></noscript>
-
+  <script src="js/config.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/trainer.js"></script>
-  <script src="js/visuals.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/analyzer.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/bg.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>

@@ -175,21 +175,26 @@ const Analyzer = (function () {
       });
     }
 
-    // 5. Корневая причина: слабая тема опирается на другую слабую тему
+    // 5. Корневая причина: слабые темы, которые опираются на другие слабые темы
     const weakTopics = uniq(wrong.map((a) => a.topic));
-    bank.TOPIC_LINKS.forEach((link) => {
-      const base = link[0], dependent = link[1];
-      if (weakTopics.indexOf(base) !== -1 && weakTopics.indexOf(dependent) !== -1) {
-        patterns.push({
-          kind: "root",
-          severity: 2,
-          title: "Возможная корневая причина",
-          text: "Ошибки в теме «" + nm[dependent] + "» могут идти от темы «" + nm[base] +
-            "», на которой она строится. Начни разбор с «" + nm[base] + "».",
-          evidence: uniq(wrong.filter((a) => a.topic === base || a.topic === dependent).map((a) => a.qid))
-        });
-      }
-    });
+    const isWeak = (t) => weakTopics.indexOf(t) !== -1;
+    const chains = bank.TOPIC_LINKS.filter((l) => isWeak(l[0]) && isWeak(l[1]));
+    if (chains.length) {
+      const dependents = chains.map((l) => l[1]);
+      // Начинать стоит с тем, которые сами не зависят от других слабых тем
+      const roots = uniq(chains.map((l) => l[0]).filter((t) => dependents.indexOf(t) === -1));
+      const involved = uniq([].concat.apply([], chains));
+      patterns.push({
+        kind: "root",
+        severity: 2,
+        title: "Возможная корневая причина",
+        text: "Слабые темы связаны: " +
+          chains.map((l) => "«" + nm[l[1]] + "» опирается на «" + nm[l[0]] + "»").join(", ") +
+          ". Ошибки в зависимых темах могут идти от базовых — начни с " +
+          quoteList((roots.length ? roots : [chains[0][0]]).map((t) => nm[t])) + ".",
+        evidence: uniq(wrong.filter((a) => involved.indexOf(a.topic) !== -1).map((a) => a.qid))
+      });
+    }
 
     return patterns.sort((a, b) => b.severity - a.severity);
   }

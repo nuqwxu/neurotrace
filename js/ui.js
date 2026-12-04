@@ -1,30 +1,33 @@
 /*
- * NEUROTRACE — интерфейс. После каждого действия вызывается render(),
- * который строит экран целиком по trainer.getState().
+ * NEUROTRACE — интерфейс.
+ * Каждый экран строится функцией render() по engine.getState() и нейропрофилю.
  */
 (function () {
   "use strict";
 
-  // SHA коммита сборки (короткий). Обновляется при выпуске.
-  const VERSION = "991a47d";
+  // Короткий SHA коммита сборки — показывается в подвале.
+  const VERSION = "dev";
 
-  const trainer = createTrainer(QUESTIONS);
-  const TOPICS = QUESTIONS.reduce((acc, q) => {
-    if (acc.indexOf(q.topic) === -1) acc.push(q.topic);
-    return acc;
-  }, []);
+  const BANK = { TOPICS, TOPIC_LINKS, MISCONCEPTIONS, QUESTIONS };
+  const stored = Store.load();
+  const engine = createEngine(BANK, { saved: stored.session });
+  let profile = stored.profile;
 
-  let onIntro = true;   // экран-заставка — только состояние интерфейса
-  let lastKey = null;   // ключ экрана: при смене переводим фокус на заголовок
-  let locked = false;   // защита от двойных кликов
+  let view = "home";        // home | case | profile
+  let briefing = false;     // экран CASE OPENED перед стартом раунда
+  let lastKey = null;
+  let locked = false;
+  const scanned = {};       // раунды, для которых анимация анализа уже показана
+  let scanTimers = [];
+  const explanations = {};  // кэш разборов: "дело:раунд:задача" → результат AI.explain
+
+  const reduceMotion = () =>
+    !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   const $ = (sel) => document.querySelector(sel);
   const esc = (v) =>
     String(v).replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const roundLabel = (r) => (r.number === 0 ? "Основная попытка" : "Повтор № " + r.number);
-  const heading = (text, extraClass) =>
-    '<h2 id="screen-title" class="screen-title ' + (extraClass || "") + '" tabindex="-1">' + text + "</h2>";
 
   function plural(n, one, few, many) {
     const m10 = n % 10, m100 = n % 100;
@@ -33,202 +36,490 @@
     return many;
   }
 
-  function roundBar(st) {
+  const heading = (html, cls) =>
+    '<h1 id="screen-title" class="screen-title ' + (cls || "") + '" tabindex="-1">' + html + "</h1>";
+
+  // ───────── Подсветка кода ─────────
+
+  function highlight(line) {
+    const re = /("[^"]*"|'[^']*')|(#.*$)|\b(def|return|if|elif|else|for|in|while|and|or|not|True|False)\b|\b(print|range|len)\b|\b(\d+)\b/g;
+    let out = "", last = 0, m;
+    while ((m = re.exec(line))) {
+      out += esc(line.slice(last, m.index));
+      const cls = m[1] ? "tk-str" : m[2] ? "tk-com" : m[3] ? "tk-kw" : m[4] ? "tk-fn" : "tk-num";
+      out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+      last = re.lastIndex;
+    }
+    return out + esc(line.slice(last));
+  }
+
+  function codeBlock(code) {
+    if (!code) return "";
+    const lines = code.split("\n").map((l, i) =>
+      '<span class="cl"><span class="ln" aria-hidden="true">' + (i + 1) + '</span><span class="lc">' +
+      (highlight(l) || " ") + "</span></span>").join("");
+    return '<pre class="code" aria-label="Код"><code>' + lines + "</code></pre>";
+  }
+
+  // ───────── Общие куски ─────────
+
+  const STAGES = [
+    ["CASE OPENED", "Дело открыто"],
+    ["EVIDENCE COLLECTION", "Сбор улик"],
+    ["NEURAL ANALYSIS", "Анализ"],
+    ["ERROR AUTOPSY", "Разбор ошибок"],
+    ["REINVESTIGATION", "Повтор"],
+    ["CASE CLOSED", "Дело закрыто"]
+  ];
+
+  function stageIndex(st) {
+    if (briefing) return 0;
+    if (st.phase === "question") return st.round.type === "evidence" ? 1 : 4;
+    if (st.phase === "analysis") return 2;
+    if (st.phase === "autopsy") return 3;
+    if (st.phase === "closed") return 5;
+    return 0;
+  }
+
+  function stageTag(i, extra) {
+    return '<p class="stage-tag"><span class="stage-dot"></span>' + STAGES[i][0] +
+      (extra ? ' <span class="stage-extra">· ' + esc(extra) + "</span>" : "") + "</p>";
+  }
+
+  function caseActive(st) {
+    return st.phase === "question" || st.phase === "analysis" || st.phase === "autopsy";
+  }
+
+  function topicMastery() {
+    return Analyzer.mastery(profile.attempts, BANK);
+  }
+
+  function mapCard(title, opts) {
     return (
-      '<div class="round-bar">' +
-      '<span class="round-label">' + esc(roundLabel(st.round)) + "</span>" +
-      '<span class="round-progress" aria-hidden="true">' +
-      Array.from({ length: st.round.total }, (_, i) =>
-        '<i class="' + (i < st.round.index ? "done" : i === st.round.index ? "now" : "") + '"></i>'
-      ).join("") +
-      "</span></div>"
+      '<section class="card map-card" aria-label="' + esc(title || "Карта знаний") + '">' +
+      '<div class="card-head"><h2 class="card-title">' + esc(title || "Карта знаний") + "</h2>" +
+      '<span class="card-kicker">NEURAL PROFILE</span></div>' +
+      KnowledgeMap.render(topicMastery(), TOPIC_LINKS, opts) +
+      KnowledgeMap.legend() +
+      "</section>"
+    );
+  }
+
+  function scoreRing(correct, total) {
+    const r = 52, c = 2 * Math.PI * r;
+    const pct = total ? correct / total : 0;
+    return (
+      '<svg class="ring" viewBox="0 0 128 128" aria-hidden="true">' +
+      '<defs><linearGradient id="ringG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>' +
+      '<circle cx="64" cy="64" r="' + r + '" fill="none" stroke="#2C2640" stroke-width="10"/>' +
+      '<circle class="ring-val" cx="64" cy="64" r="' + r + '" fill="none" stroke="url(#ringG)" stroke-width="10" stroke-linecap="round"' +
+      ' stroke-dasharray="' + (c * pct).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 64 64)"/>' +
+      '<text x="64" y="62" text-anchor="middle" class="ring-num">' + correct + "/" + total + "</text>" +
+      '<text x="64" y="84" text-anchor="middle" class="ring-sub">' + Math.round(pct * 100) + "%</text>" +
+      "</svg>"
     );
   }
 
   // ───────── Экраны ─────────
 
-  function introView() {
+  function homeView(st) {
+    const active = caseActive(st);
+    const hasProfile = profile.attempts.length > 0;
+    const mechanics = [
+      ["TRACE SCANNER", "Находит закономерности: одно и то же заблуждение в разных темах, поспешные ответы, сомнения в верной версии."],
+      ["NEURAL PROFILE", "Карта знаний: пять тем как сеть, где видно, что освоено и где слабое звено."],
+      ["ERROR AUTOPSY", "Показывает шаг, на котором рассуждение разошлось с верным, причину и бытовую аналогию."],
+      ["SMART INVESTIGATION", "В повторный раунд попадают только ошибки и новые задания по слабым темам."],
+      ["MASTERY TRACKER", "Освоение темы растёт с верными ответами и откатывается при ошибках — между сессиями тоже."]
+    ];
     return (
-      '<section class="screen intro">' +
-      '<p class="intro-logo" aria-hidden="true">NEUROTRACE</p>' +
-      heading("Дело о сломанном алгоритме") +
-      '<div class="paper story">' +
-      '<p class="paper-stamp">СЕКРЕТНО · ДЕЛО № 0417</p>' +
-      "<p>Ночь. Школа спит. Робот-звонарь, который каждый день подаёт звонки, вдруг сломался: " +
-      "звенит не тогда, не столько раз и не тем, кому надо.</p>" +
-      "<p>Кто-то повредил его алгоритм. На месте происшествия остались три улики — " +
-      "обрывки кода про <b>переменные</b>, <b>циклы</b> и <b>условия</b>.</p>" +
-      "<p>Ты — детектив. Изучи каждую улику, предъяви версию и восстанови алгоритм. " +
-      "Ложный след — не провал: мы разберём, что пошло не так, и вернёмся к нераскрытым уликам.</p>" +
+      '<section class="screen home">' +
+      '<div class="hero">' +
+      '<div class="hero-text">' +
+      '<p class="eyebrow">Adaptive learning · алгоритмы · IT FEST 2026</p>' +
+      heading('Every mistake<br><span class="grad">tells a story.</span>', "hero-title") +
+      '<p class="lead">NEUROTRACE превращает ошибки в данные о твоём алгоритмическом мышлении: ' +
+      "находит закономерности в ответах, показывает, на каком шаге свернуло рассуждение, " +
+      "и подбирает задания по слабым местам.</p>" +
+      '<div class="cta-row">' +
+      (active
+        ? '<button type="button" class="btn btn-primary" data-action="resume" data-focus="resume">Продолжить дело № ' + profile.casesOpened + "</button>" +
+          '<button type="button" class="btn btn-ghost" data-action="new-case" data-focus="new-case">Новое дело</button>'
+        : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">Открыть дело</button>') +
+      (hasProfile ? '<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="hero-profile">Нейропрофиль</button>' : "") +
       "</div>" +
-      '<button type="button" class="btn btn-primary btn-wide" data-action="start" data-focus="start">Взяться за дело</button>' +
+      '<p class="micro">10 улик · 5 тем · около 7 минут. Прогресс сохраняется в этом браузере.</p>' +
+      "</div>" +
+      '<div class="hero-visual">' + mapCard(hasProfile ? "Твоя карта знаний" : "Карта знаний — пока пустая") + "</div>" +
+      "</div>" +
+      '<section class="mechanics" aria-label="Механики">' +
+      mechanics.map((m, i) =>
+        '<article class="card mech"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] +
+        "</h2><p>" + m[1] + "</p></article>").join("") +
+      "</section>" +
+      '<section class="card flow" aria-label="Как проходит расследование"><ol class="flow-list">' +
+      STAGES.map((s, i) => '<li><span class="flow-n">' + (i + 1) + "</span><b>" + s[0] + "</b><span>" + s[1] + "</span></li>").join("") +
+      "</ol></section>" +
+      '<p class="honesty">NEUROTRACE анализирует только наблюдаемое: выбранные варианты, время ответа, смены выбора и подсказки. ' +
+      "Правильность ответа проверяет код по проверенной базе задач — объяснения её не меняют.</p>" +
+      "</section>"
+    );
+  }
+
+  function briefingView() {
+    return (
+      '<section class="screen briefing">' +
+      stageTag(0) +
+      heading("Дело № " + profile.casesOpened + " открыто") +
+      '<div class="card brief-card scan">' +
+      '<ul class="brief-list">' +
+      "<li><b>10 улик</b> — по две задачи на каждую тему: переменные, циклы, условия, массивы, функции.</li>" +
+      "<li><b>Без подсказок о правильности</b> — результаты откроются после анализа раунда.</li>" +
+      "<li><b>Подсказка</b> доступна в каждой задаче, но учитывается в профиле.</li>" +
+      "<li><b>Ошибки не провал</b> — по ним будет разбор и повторное расследование.</li>" +
+      "</ul></div>" +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="begin" data-focus="begin">Начать сбор улик</button></div>' +
+      '<p class="micro">Управление: клавиши 1–4 — выбор, Enter — зафиксировать ответ.</p>' +
       "</section>"
     );
   }
 
   function questionView(st) {
     const q = st.question;
-    const n = q.options.length;
-    const cards = q.options.map((opt, i) => {
+    const isEvidence = st.round.type === "evidence";
+    const pct = Math.round((st.round.index / st.round.total) * 100);
+    const levelDots = [1, 2, 3].map((l) => '<i class="' + (l <= q.level ? "on" : "") + '"></i>').join("");
+    const options = q.options.map((opt, i) => {
       const sel = st.selected === i;
       return (
-        '<button type="button" class="version' + (sel ? " is-selected" : "") + '"' +
-        ' data-action="select" data-index="' + i + '" data-focus="opt-' + i + '"' +
-        ' aria-pressed="' + sel + '" aria-keyshortcuts="' + (i + 1) + '">' +
-        '<span class="version-key" aria-hidden="true">' + (i + 1) + "</span>" +
-        '<span class="version-body"><span class="version-label">Версия ' + (i + 1) + "</span>" +
-        '<span class="version-text">' + esc(opt) + "</span></span>" +
-        (sel ? '<span class="version-mark" aria-hidden="true">◉</span>' : "") +
+        '<button type="button" class="option' + (sel ? " is-selected" : "") + '" data-action="select" data-index="' + i + '"' +
+        ' data-focus="opt-' + i + '" aria-pressed="' + sel + '" aria-keyshortcuts="' + (i + 1) + '">' +
+        '<span class="opt-key" aria-hidden="true">' + (i + 1) + "</span>" +
+        '<span class="opt-text">' + esc(opt) + "</span>" +
         "</button>"
       );
     }).join("");
 
     return (
       '<section class="screen question">' +
-      roundBar(st) +
-      '<article class="folder">' +
-      '<span class="folder-tab" aria-hidden="true">Дело № 0417</span>' +
-      '<div class="folder-meta"><span class="badge">' + esc(q.topic) + "</span></div>" +
-      heading(
-        '<span class="evidence-no">Улика № ' + (st.round.index + 1) + " из " + st.round.total + "</span>" +
-        '<span class="question-text">' + esc(q.text) + "</span>"
-      ) +
+      stageTag(isEvidence ? 1 : 4, st.round.label) +
+      '<div class="q-head">' +
+      heading("Улика " + (st.round.index + 1) + ' <span class="of">из ' + st.round.total + "</span>") +
+      '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
+      '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
+      "</div>" +
+      '<article class="card evidence scan">' +
+      '<div class="chips">' +
+      '<span class="chip chip-topic">' + esc(q.topicName) + "</span>" +
+      '<span class="chip chip-level"><span class="dots" aria-hidden="true">' + levelDots + "</span>Уровень " + q.level + "</span>" +
+      (q.isFresh ? '<span class="chip chip-fresh">✦ Новое задание · по слабой теме</span>' : "") +
+      (q.isRepeat ? '<span class="chip chip-repeat">↻ Повтор · в прошлом раунде ошибка</span>' : "") +
+      "</div>" +
+      '<p class="q-text">' + esc(q.text) + "</p>" +
+      codeBlock(q.code) +
       "</article>" +
-      '<p class="hint" id="hint">Выбери версию — клавиши 1–' + n + ", затем Enter.</p>" +
-      '<div class="versions" role="group" aria-label="Версии" aria-describedby="hint">' + cards + "</div>" +
-      '<button type="button" class="btn btn-primary btn-wide" data-action="confirm" data-focus="confirm"' +
-      (st.selected === null ? " disabled" : "") + ">Предъявить версию</button>" +
-      "</section>"
-    );
-  }
-
-  function feedbackView(st) {
-    const q = st.question;
-    const fb = st.feedback;
-    const ok = fb.isCorrect;
-    return (
-      '<section class="screen feedback ' + (ok ? "is-ok" : "is-bad") + '">' +
-      roundBar(st) +
-      '<div class="stamp-wrap"><p class="stamp" aria-hidden="true">' +
-      (ok ? "РАСКРЫТО ✓" : "ЛОЖНЫЙ СЛЕД ✗") + "</p></div>" +
-      heading(
-        (ok ? "✓ Раскрыто: версия подтвердилась" : "✗ Ложный след: версия не подтвердилась") +
-        '<span class="sr-only"> — улика № ' + (st.round.index + 1) + "</span>"
-      ) +
-      '<div class="paper verdict-card">' +
-      '<p class="verdict-q">' + esc(q.text) + "</p>" +
-      '<p>Твоя версия: <b class="' + (ok ? "ink-ok" : "ink-bad") + '">' +
-      (ok ? "✓ " : "✗ ") + esc(q.options[st.selected]) + "</b></p>" +
-      (ok ? "" : '<p>Верный ответ: <b class="ink-ok">✓ ' + esc(q.options[fb.correctOption]) + "</b></p>") +
-      "</div>" +
-      (fb.diagnosis
-        ? '<div class="note note-diag"><h3 class="note-title">Диагноз</h3><p>' + esc(fb.diagnosis) + "</p></div>"
+      '<div class="options" role="group" aria-label="Варианты ответа">' + options + "</div>" +
+      (q.hint
+        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">💡</span><p><b>Подсказка.</b> ' + esc(q.hint) + "</p></div>"
         : "") +
-      '<div class="note"><h3 class="note-title">Разбор улики</h3><p>' + esc(fb.explanation) + "</p></div>" +
-      '<div class="lab">' +
-      '<div class="lab-actions">' +
-      '<button type="button" class="btn btn-secondary" data-action="experiment" data-focus="experiment">🔍 Следственный эксперимент</button>' +
-      (q.id === 2
-        ? '<button type="button" class="btn btn-ghost" data-action="sound" data-focus="sound" aria-pressed="' +
-          !Visuals.isMuted() + '">' + soundLabel() + "</button>"
-        : "") +
+      '<div class="actions">' +
+      '<button type="button" class="btn btn-primary" data-action="confirm" data-focus="confirm"' + (st.selected === null ? " disabled" : "") +
+      ">Зафиксировать ответ</button>" +
+      (q.hint ? "" : '<button type="button" class="btn btn-ghost" data-action="hint" data-focus="hint">💡 Подсказка</button>') +
       "</div>" +
-      '<div id="lab-stage" class="lab-stage" hidden></div>' +
-      "</div>" +
-      '<button type="button" class="btn btn-primary btn-wide" data-action="next" data-focus="next">Дальше</button>' +
+      '<p class="micro">Правильность откроется после анализа раунда · клавиши 1–' + q.options.length + ", Enter</p>" +
       "</section>"
     );
   }
 
-  function soundLabel() {
-    return Visuals.isMuted() ? "🔇 Звук выключен" : "🔊 Звук включён";
-  }
-
-  function roundResultView(st) {
-    const r = st.roundResult;
-    const left = r.total - r.correct;
-    return (
-      '<section class="screen result">' +
-      heading("Итоги: " + esc(roundLabel(st.round))) +
-      '<p class="big-score">Раскрыто улик: <b>' + r.correct + " из " + r.total + "</b></p>" +
-      '<p class="muted">Нераскрыто: ' + left + " " + plural(left, "улика", "улики", "улик") +
-      ". Вернёмся к ним — только к тем, где был ложный след.</p>" +
-      (st.canRetry
-        ? '<button type="button" class="btn btn-primary btn-wide" data-action="retry" data-focus="retry">Вернуться к нераскрытым уликам</button>'
-        : "") +
-      "</section>"
-    );
-  }
-
-  function finishedView(st) {
-    const r = st.roundResult;
-    return (
-      '<section class="screen finished">' +
-      heading("ДЕЛО ЗАКРЫТО", "closed-stamp") +
-      '<div class="scene" aria-hidden="true">' +
-      '<span class="robot">🤖</span><span class="ring">🔔</span>' +
-      "</div>" +
-      "<p>Алгоритм восстановлен. Робот-звонарь снова работает: звонки звучат вовремя и ровно столько раз, сколько нужно.</p>" +
-      '<p class="big-score">Раскрыто улик: <b>' + r.correct + " из " + r.total + "</b>" +
-      ' <span class="muted">(' + esc(roundLabel(st.round)) + ")</span></p>" +
-      '<div class="badge-detective">' +
-      '<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">' +
-      '<path d="M32 4l7 14 15 2-11 11 3 15-14-7-14 7 3-15L10 20l15-2z" fill="#F5B942" stroke="#0B0F17" stroke-width="2"/>' +
-      '<circle cx="32" cy="29" r="7" fill="none" stroke="#0B0F17" stroke-width="3"/>' +
-      '<path d="M37 34l5 5" stroke="#0B0F17" stroke-width="3" stroke-linecap="round"/>' +
-      "</svg>" +
-      "<div><p class=\"badge-title\">Значок детектива</p><p class=\"muted\">Расследование: " +
-      st.history.length + " " + plural(st.history.length, "раунд", "раунда", "раундов") + "</p></div>" +
-      "</div>" +
-      '<button type="button" class="btn btn-primary btn-wide" data-action="restart" data-focus="restart-final">Новое дело</button>' +
-      "</section>"
-    );
-  }
-
-  const views = {
-    question: questionView,
-    feedback: feedbackView,
-    roundResult: roundResultView,
-    finished: finishedView
-  };
-
-  // ───────── Боковые панели ─────────
-
-  function renderJournal(st) {
-    const items = st.history.map((h) => {
-      const score = h.label === "Основная попытка"
-        ? h.label + " " + h.correct + "/" + h.total
-        : h.label + " — " + h.correct + "/" + h.total;
-      const full = h.correct === h.total;
-      return '<li class="' + (full ? "j-ok" : "j-bad") + '"><span aria-hidden="true">' +
-        (full ? "✓" : "✗") + "</span> " + esc(score) + "</li>";
-    });
-    if (!onIntro && (st.phase === "question" || st.phase === "feedback")) {
-      items.push('<li class="j-now"><span aria-hidden="true">✎</span> ' +
-        esc(roundLabel(st.round)) + " — идёт</li>");
+  function analysisView(st) {
+    const r = st.lastRound;
+    const key = st.caseNumber + ":" + r.number;
+    if (!scanned[key]) {
+      const steps = [
+        "Сопоставляю ответы с проверенной базой",
+        "Ищу повторяющиеся заблуждения",
+        "Сравниваю время ответов и смены выбора",
+        "Обновляю нейропрофиль"
+      ];
+      return (
+        '<section class="screen analysis">' +
+        stageTag(2, r.label) +
+        heading("Анализ раунда") +
+        '<div class="card scanner" aria-busy="true">' +
+        '<div class="scanner-visual" aria-hidden="true"><span class="scan-beam"></span>' +
+        Array.from({ length: 24 }, (_, i) => '<i style="--i:' + i + '"></i>').join("") + "</div>" +
+        '<ol class="scan-steps">' + steps.map((s) => "<li>" + s + "</li>").join("") + "</ol>" +
+        "</div>" +
+        '<div class="actions"><button type="button" class="btn btn-ghost" data-action="skip-scan" data-focus="skip-scan">Показать результат</button></div>' +
+        "</section>"
+      );
     }
-    $("#journal").innerHTML = items.length
-      ? items.join("")
-      : '<li class="j-empty">Записей пока нет.</li>';
+
+    const roundAttempts = st.attempts.filter((a) => a.round === r.number);
+    const topics = Analyzer.roundTopics(roundAttempts, BANK);
+    const patterns = Analyzer.scan(st.attempts, BANK);
+    const wrongTopics = roundAttempts.filter((a) => !a.correct).map((a) => a.topic);
+    const plan = st.nextPlan;
+    const errors = r.wrong.length;
+
+    const bars = topics.map((t) => {
+      const p = Math.round((t.correct / t.total) * 100);
+      return '<li><span class="bar-name">' + esc(t.name) + '</span><span class="bar"><span class="' +
+        (t.correct === t.total ? "ok" : "bad") + '" style="width:' + p + '%"></span></span>' +
+        '<span class="bar-val">' + t.correct + "/" + t.total + "</span></li>";
+    }).join("");
+
+    const patternHtml = patterns.length
+      ? '<ul class="patterns">' + patterns.map((p) =>
+          '<li class="pattern p-' + p.kind + '"><span class="p-sev" aria-hidden="true"></span><div><h3>' + esc(p.title) +
+          "</h3><p>" + esc(p.text) + '</p><p class="p-evidence">Улики: ' +
+          p.evidence.map((id) => "<code>" + esc(id.toUpperCase()) + "</code>").join(" ") + "</p></div></li>").join("") +
+        "</ul>"
+      : '<p class="empty">Закономерностей в ошибках не найдено' + (errors ? " — ошибки единичные." : " — ошибок нет.") + "</p>";
+
+    return (
+      '<section class="screen analysis">' +
+      stageTag(2, r.label) +
+      heading("Анализ: раскрыто " + r.correct + " из " + r.total) +
+      '<div class="grid-2">' +
+      '<section class="card score-card" aria-label="Результат раунда">' +
+      '<div class="score-row">' + scoreRing(r.correct, r.total) +
+      '<div><p class="score-big">' + (errors ? errors + " " + plural(errors, "ошибка", "ошибки", "ошибок") + " — " + plural(errors, "это след", "это следы", "это следы") : "Чистый раунд") + "</p>" +
+      '<p class="muted">' + (errors ? "Каждая ошибка указывает на конкретное заблуждение. Разберём их по шагам." : "Все ответы совпали с проверенной базой.") + "</p></div></div>" +
+      '<ul class="bars">' + bars + "</ul>" +
+      "</section>" +
+      mapCard("Карта знаний после раунда", { highlight: wrongTopics }) +
+      "</div>" +
+      '<section class="card" aria-label="Найденные закономерности">' +
+      '<div class="card-head"><h2 class="card-title">Найденные закономерности</h2><span class="card-kicker">TRACE SCANNER</span></div>' +
+      patternHtml +
+      '<p class="micro">Выводы основаны только на ответах, времени, сменах выбора и подсказках.</p>' +
+      "</section>" +
+      (plan
+        ? '<section class="card plan"><span class="card-kicker">SMART INVESTIGATION</span><p>Дальше: разбор ' + errors + " " +
+          plural(errors, "ошибки", "ошибок", "ошибок") + ", затем повторное расследование — <b>" + plan.repeat + " " +
+          plural(plan.repeat, "задача", "задачи", "задач") + " на повтор</b>" +
+          (plan.fresh ? " и <b>" + plan.fresh + " " + plural(plan.fresh, "новое задание", "новых задания", "новых заданий") + "</b> по слабым темам" : "") +
+          ". Верно решённые задачи не повторяются.</p></section>"
+        : "") +
+      '<div class="actions">' +
+      '<button type="button" class="btn btn-primary" data-action="proceed" data-focus="proceed">' +
+      (errors ? "Начать разбор ошибок" : "Закрыть дело") + "</button>" +
+      "</div>" +
+      "</section>"
+    );
   }
 
-  function renderBoard(st) {
-    const statusOf = {};
-    st.dossier.forEach((d) => { statusOf[d.topic] = d.status; });
-    $("#board").innerHTML = TOPICS.map((topic) => {
-      const s = statusOf[topic];
-      const view = s === "solved"
-        ? ["is-solved", "✓ Раскрыто"]
-        : s === "needsReview"
-          ? ["is-review", "↻ Нужен повтор"]
-          : ["is-unknown", "? Не исследовано"];
-      return '<li class="pin-card ' + view[0] + '"><span class="pin" aria-hidden="true"></span>' +
-        '<span class="pin-topic">' + esc(topic) + "</span>" +
-        '<span class="pin-status">' + view[1] + "</span></li>";
+  function autopsyView(st) {
+    const a = st.autopsy;
+    const q = a.question;
+    const key = st.caseNumber + ":" + st.lastRound.number + ":" + q.id;
+    const ex = explanations[key];
+    const steps = a.trace.map((s, i) => {
+      const cls = i < a.diagnosis.failedStep ? "ok" : i === a.diagnosis.failedStep ? "fail" : "rest";
+      const mark = cls === "ok" ? "✓" : cls === "fail" ? "!" : String(i + 1);
+      return '<li class="step step-' + cls + '"><span class="step-mark" aria-hidden="true">' + mark + "</span><div><p>" + esc(s) + "</p>" +
+        (cls === "fail" ? '<p class="step-note">Здесь твой ответ разошёлся с верным ходом рассуждения.</p>' : "") +
+        "</div></li>";
     }).join("");
+
+    const source = !ex
+      ? '<p class="source">Формирую разбор…</p>'
+      : '<p class="source">Источник: ' + (ex.source === "llm" ? "ИИ-разбор на основе проверенной базы" : "проверенная база NEUROTRACE") +
+        (ex.fallback ? " (ИИ недоступен — показан разбор из базы)" : "") + "</p>";
+
+    return (
+      '<section class="screen autopsy">' +
+      stageTag(3, "ошибка " + (a.index + 1) + " из " + a.total) +
+      heading("Разбор ошибки: " + esc(q.topicName)) +
+      '<article class="card evidence">' +
+      '<div class="chips"><span class="chip chip-topic">' + esc(q.topicName) + '</span><span class="chip">Улика ' + esc(q.id.toUpperCase()) + "</span>" +
+      (a.timesWrong > 1 ? '<span class="chip chip-repeat">Ошибка повторяется ' + a.timesWrong + "-й раз</span>" : "") +
+      "</div>" +
+      '<p class="q-text">' + esc(q.text) + "</p>" + codeBlock(q.code) +
+      '<div class="compare">' +
+      '<div class="cmp cmp-bad"><span class="cmp-label">✗ Твой ответ</span><span class="cmp-val">' + esc(q.options[a.chosen]) + "</span></div>" +
+      '<div class="cmp cmp-ok"><span class="cmp-label">✓ Верный ответ</span><span class="cmp-val">' + esc(q.options[a.correctOption]) + "</span></div>" +
+      "</div></article>" +
+      '<div class="grid-2">' +
+      '<section class="card" aria-label="Где свернуло рассуждение"><div class="card-head"><h2 class="card-title">Где свернуло рассуждение</h2><span class="card-kicker">ERROR AUTOPSY</span></div>' +
+      '<ol class="steps">' + steps + "</ol></section>" +
+      '<div class="stack">' +
+      '<section class="card diag" aria-label="Возможная причина"><h2 class="card-title">Возможная причина</h2>' +
+      (ex
+        ? '<p class="mis-chip">' + esc(ex.misconceptionTitle) + "</p><p>" + esc(ex.diagnosis) + "</p>" +
+          (ex.aiText ? '<p class="ai-text">' + esc(ex.aiText) + "</p>" : "")
+        : '<div class="skeleton"></div><div class="skeleton short"></div>') +
+      source + "</section>" +
+      (ex && ex.analogy
+        ? '<section class="card analogy"><h2 class="card-title">Бытовая аналогия</h2><p>' + esc(ex.analogy) + "</p></section>"
+        : "") +
+      '<section class="card"><h2 class="card-title">Правило</h2><p>' + esc(a.explanation) + '</p><p class="muted">Подсказка на будущее: ' + esc(a.hint) + "</p></section>" +
+      "</div></div>" +
+      '<p class="micro">Эта задача вернётся в повторном расследовании.</p>' +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="proceed" data-focus="proceed">' +
+      (a.index + 1 < a.total ? "Следующая ошибка" : "Начать повторное расследование") + "</button></div>" +
+      "</section>"
+    );
+  }
+
+  function closedView(st) {
+    const stats = Analyzer.misconceptionStats(st.attempts, BANK);
+    const fixed = st.rounds.reduce((n, r) => n + r.wrong.length, 0);
+    const journal = st.rounds.map((r) =>
+      '<li class="' + (r.wrong.length ? "j-bad" : "j-ok") + '"><span class="j-label">' + esc(r.label) +
+      '</span><span class="j-score">' + r.correct + "/" + r.total + "</span></li>").join("");
+    return (
+      '<section class="screen closed">' +
+      stageTag(5) +
+      '<div class="closed-hero">' +
+      '<div class="closed-badge" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64"><path d="M18 33l9 9 19-20" fill="none" stroke="#4ADE80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+      heading("Дело № " + profile.casesOpened + " закрыто", "closed-title") +
+      '<p class="lead">' + (st.rounds.length > 1
+        ? "Ты разобрал ошибки и подтвердил понимание в повторном расследовании."
+        : "Все улики раскрыты с первого раза.") + "</p>" +
+      "</div>" +
+      '<div class="grid-2">' +
+      '<section class="card"><div class="card-head"><h2 class="card-title">Журнал расследования</h2><span class="card-kicker">MASTERY TRACKER</span></div>' +
+      '<ol class="journal">' + journal + "</ol>" +
+      (stats.length
+        ? '<h3 class="sub">Заблуждения этого дела</h3><ul class="mis-list">' + stats.map((m) =>
+            '<li><span class="' + (m.resolved ? "ok" : "bad") + '">' + (m.resolved ? "✓" : "✗") + "</span> " + esc(m.title) + "</li>").join("") + "</ul>"
+        : "") +
+      '<p class="muted">Ошибок найдено и исправлено: ' + fixed + ".</p>" +
+      "</section>" +
+      mapCard("Карта знаний") +
+      "</div>" +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">Новое дело</button>' +
+      '<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="closed-profile">Нейропрофиль</button></div>' +
+      "</section>"
+    );
+  }
+
+  function profileView() {
+    const m = topicMastery();
+    const all = profile.attempts;
+    const correct = all.filter((a) => a.correct).length;
+    const stats = Analyzer.misconceptionStats(all, BANK);
+    const weakest = m.filter((t) => t.status !== "unseen").sort((a, b) => a.mastery - b.mastery)[0];
+    const active = caseActive(engine.getState());
+    const rows = m.map((t) =>
+      '<li class="mt-row"><span class="mt-name">' + esc(t.name) + "</span>" +
+      '<span class="bar"><span style="width:' + t.mastery + "%;background:" + KnowledgeMap.COLORS[t.status] + '"></span></span>' +
+      '<span class="mt-val">' + (t.status === "unseen" ? "—" : t.mastery + "%") + "</span>" +
+      '<span class="mt-status">' + KnowledgeMap.STATUS_TEXT[t.status] + (t.attempts ? " · верно " + t.correct + " из " + t.attempts : "") + "</span></li>").join("");
+
+    return (
+      '<section class="screen profile">' +
+      '<p class="stage-tag"><span class="stage-dot"></span>NEURAL PROFILE</p>' +
+      heading("Нейропрофиль") +
+      '<div class="stats">' +
+      '<div class="stat"><b>' + profile.casesOpened + "</b><span>дел открыто</span></div>" +
+      '<div class="stat"><b>' + profile.casesClosed + "</b><span>дел закрыто</span></div>" +
+      '<div class="stat"><b>' + all.length + "</b><span>ответов</span></div>" +
+      '<div class="stat"><b>' + (all.length ? Math.round((correct / all.length) * 100) : 0) + "%</b><span>точность</span></div>" +
+      "</div>" +
+      '<div class="grid-2">' + mapCard("Карта знаний") +
+      '<section class="card" aria-label="Освоение тем"><div class="card-head"><h2 class="card-title">Освоение тем</h2><span class="card-kicker">MASTERY TRACKER</span></div>' +
+      '<ul class="mastery">' + rows + "</ul>" +
+      (weakest && weakest.status !== "mastered"
+        ? '<p class="focus-note">Фокус: <b>' + esc(weakest.name) + "</b> — здесь освоение ниже всего.</p>"
+        : "") +
+      '<p class="micro">Верный ответ поднимает освоение на половину оставшегося пути (с подсказкой — на четверть), ошибка снижает вдвое.</p>' +
+      "</section></div>" +
+      '<section class="card" aria-label="Заблуждения за всё время"><div class="card-head"><h2 class="card-title">Заблуждения за всё время</h2><span class="card-kicker">TRACE SCANNER</span></div>' +
+      (stats.length
+        ? '<ul class="mis-table">' + stats.map((x) =>
+            '<li><span class="mis-count">' + x.count + "×</span><span>" + esc(x.title) + '</span><span class="' +
+            (x.resolved ? "ok" : "bad") + '">' + (x.resolved ? "✓ исправлено" : "✗ активно") + "</span></li>").join("") + "</ul>"
+        : '<p class="empty">Пока нет данных — открой первое дело.</p>') +
+      "</section>" +
+      '<div class="actions">' +
+      '<button type="button" class="btn btn-primary" data-action="' + (active ? "resume" : "new-case") + '" data-focus="pf-go">' +
+      (active ? "Продолжить дело" : "Открыть дело") + "</button>" +
+      (all.length ? '<button type="button" class="btn btn-danger" data-action="reset-profile" data-focus="reset">Сбросить профиль</button>' : "") +
+      "</div>" +
+      '<p class="honesty">Данные хранятся только в этом браузере (LocalStorage) и никуда не отправляются.</p>' +
+      "</section>"
+    );
   }
 
   // ───────── Рендер ─────────
+
+  function renderStepper(st) {
+    const el = $("#stepper");
+    if (view !== "case") { el.hidden = true; return; }
+    el.hidden = false;
+    const cur = stageIndex(st);
+    el.innerHTML = STAGES.map((s, i) =>
+      '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"' + (i === cur ? ' aria-current="step"' : "") + ">" +
+      '<span class="st-n" aria-hidden="true">' + (i < cur ? "✓" : i + 1) + '</span><span class="st-label">' + s[0] + "</span></li>").join("");
+  }
+
+  function renderChrome() {
+    $("#nav-case").classList.toggle("is-active", view === "case");
+    $("#nav-profile").classList.toggle("is-active", view === "profile");
+    const chip = $("#ai-chip");
+    if (AI.isConnected()) {
+      chip.textContent = "ИИ-разбор подключён";
+      chip.className = "ai-chip is-on";
+    } else {
+      chip.textContent = "ИИ: локальная база";
+      chip.className = "ai-chip";
+      chip.title = "Серверная функция ИИ не подключена — разборы берутся из проверенной базы";
+    }
+  }
+
+  function screenKey(st) {
+    if (view !== "case") return view;
+    if (briefing) return "briefing";
+    const parts = [st.phase, st.caseNumber];
+    if (st.round) parts.push(st.round.number, st.round.index);
+    if (st.autopsy) parts.push(st.autopsy.index);
+    if (st.phase === "analysis") parts.push(scanned[st.caseNumber + ":" + st.lastRound.number] ? "res" : "scan");
+    return parts.join(":");
+  }
+
+  function render(focusId) {
+    const st = engine.getState();
+    const active = document.activeElement;
+    const keep = focusId || (active && active.getAttribute && active.getAttribute("data-focus"));
+
+    clearScan();
+    let html;
+    if (view === "profile") html = profileView();
+    else if (view === "case" && briefing) html = briefingView();
+    else if (view === "case" && st.phase !== "idle") {
+      html = { question: questionView, analysis: analysisView, autopsy: autopsyView, closed: closedView }[st.phase](st);
+    } else {
+      view = "home";
+      html = homeView(st);
+    }
+    $("#screen").innerHTML = html;
+    renderStepper(st);
+    renderChrome();
+
+    const key = screenKey(st);
+    if (key !== lastKey) {
+      lastKey = key;
+      const scr = $("#screen .screen");
+      if (scr) scr.classList.add("is-entering");
+      const h = $("#screen-title");
+      if (h) h.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+      onEnter(st);
+    } else {
+      if (keep) {
+        const el = document.querySelector('[data-focus="' + keep + '"]');
+        if (el && !el.disabled) el.focus({ preventScroll: true });
+      }
+      // Анализ ещё «сканирует» — продолжаем анимацию после перерисовки
+      if (view === "case" && st.phase === "analysis" && !scanned[st.caseNumber + ":" + st.lastRound.number]) {
+        runScan(st.caseNumber + ":" + st.lastRound.number);
+      }
+    }
+  }
 
   function announce(text) {
     const live = $("#live");
@@ -236,49 +527,64 @@
     setTimeout(() => { live.textContent = text; }, 60);
   }
 
-  function screenKey(st) {
-    if (onIntro) return "intro";
-    return [st.phase, st.round.type, st.round.number, st.round.index].join(":");
+  function clearScan() {
+    scanTimers.forEach(clearTimeout);
+    scanTimers = [];
   }
 
   function onEnter(st) {
-    if (onIntro) return;
-    if (st.phase === "feedback") {
-      const fb = st.feedback;
-      announce(fb.isCorrect
-        ? "Раскрыто. " + fb.explanation
-        : "Ложный след. Верный ответ: " + st.question.options[fb.correctOption] + ". " + (fb.diagnosis || ""));
-    } else if (st.phase === "roundResult") {
-      announce("Раскрыто улик: " + st.roundResult.correct + " из " + st.roundResult.total);
-    } else if (st.phase === "finished") {
-      announce("Дело закрыто. Раскрыто улик: " + st.roundResult.correct + " из " + st.roundResult.total);
-      Visuals.confetti();
+    if (view !== "case" || briefing) return;
+    if (st.phase === "analysis") {
+      const key = st.caseNumber + ":" + st.lastRound.number;
+      if (!scanned[key]) runScan(key);
+      else announce("Раскрыто улик: " + st.lastRound.correct + " из " + st.lastRound.total);
+    } else if (st.phase === "autopsy") {
+      loadExplanation(st);
+    } else if (st.phase === "closed") {
+      announce("Дело закрыто.");
     }
   }
 
-  function render(focusId) {
-    const st = trainer.getState();
-    const active = document.activeElement;
-    const keepFocus = focusId || (active && active.getAttribute && active.getAttribute("data-focus"));
+  function runScan(key) {
+    const items = document.querySelectorAll(".scan-steps li");
+    const delay = reduceMotion() ? 0 : 420;
+    announce("Анализирую ответы…");
+    items.forEach((li, i) => {
+      scanTimers.push(setTimeout(() => li.classList.add("done"), delay * (i + 1)));
+    });
+    scanTimers.push(setTimeout(() => {
+      scanned[key] = true;
+      render();
+    }, delay * (items.length + 1) + (reduceMotion() ? 0 : 250)));
+  }
 
-    Visuals.stop();
-    $("#screen").innerHTML = onIntro ? introView() : views[st.phase](st);
-    renderJournal(st);
-    renderBoard(st);
-
-    const key = screenKey(st);
-    if (key !== lastKey) {
-      lastKey = key;
-      const h = $("#screen-title");
-      if (h) h.focus();
-      onEnter(st);
-    } else if (keepFocus) {
-      const el = document.querySelector('#screen [data-focus="' + keepFocus + '"]');
-      if (el && !el.disabled) el.focus();
-    }
+  function loadExplanation(st) {
+    const a = st.autopsy;
+    const key = st.caseNumber + ":" + st.lastRound.number + ":" + a.question.id;
+    if (explanations[key]) return;
+    AI.explain({
+      bank: BANK,
+      question: a.question,
+      chosen: a.chosen,
+      correctOption: a.correctOption,
+      diagnosis: a.diagnosis,
+      trace: a.trace,
+      hint: a.hint
+    }).then((res) => {
+      explanations[key] = res;
+      const cur = engine.getState();
+      if (view === "case" && cur.phase === "autopsy" && cur.autopsy.question.id === a.question.id) {
+        render();
+        announce("Возможная причина: " + res.diagnosis);
+      }
+    });
   }
 
   // ───────── Действия ─────────
+
+  function persist() {
+    Store.save(engine.exportState(), profile);
+  }
 
   function act(fn, opts) {
     opts = opts || {};
@@ -288,27 +594,33 @@
       setTimeout(() => { locked = false; }, 350);
     }
     fn();
+    persist();
     render(opts.focus);
   }
 
-  function roundInProgress() {
-    if (onIntro) return false;
-    const st = trainer.getState();
-    if (st.phase !== "question" && st.phase !== "feedback") return false;
-    // Ничего ещё не сделано — терять нечего.
-    const untouched = st.phase === "question" && st.round.number === 0 &&
-      st.round.index === 0 && st.selected === null;
-    return !untouched;
+  function confirmAnswer() {
+    const before = engine.getState().attempts.length;
+    engine.confirm();
+    const after = engine.getState().attempts;
+    if (after.length > before) {
+      profile.attempts.push(Object.assign({}, after[after.length - 1], { caseNo: profile.casesOpened, at: Date.now() }));
+    }
   }
 
-  function restartCase() {
-    if (roundInProgress() &&
-        !window.confirm("Раунд не завершён. Начать новое дело? Журнал и досье будут очищены.")) {
-      return;
-    }
+  function proceed() {
+    const before = engine.getState().phase;
+    engine.proceed();
+    if (before !== "closed" && engine.getState().phase === "closed") profile.casesClosed += 1;
+  }
+
+  function openNewCase() {
+    if (caseActive(engine.getState()) &&
+        !window.confirm("Текущее дело не завершено. Открыть новое? Уже данные ответы останутся в нейропрофиле.")) return;
     act(() => {
-      trainer.restart();
-      onIntro = false;
+      profile.casesOpened += 1;
+      engine.start();
+      briefing = true;
+      view = "case";
       lastKey = null;
     });
   }
@@ -316,69 +628,65 @@
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn || btn.disabled) return;
-    const action = btn.getAttribute("data-action");
-    switch (action) {
-      case "start":
-        act(() => { onIntro = false; });
+    switch (btn.getAttribute("data-action")) {
+      case "home": act(() => { view = "home"; briefing = false; }); break;
+      case "nav-case":
+        act(() => { view = caseActive(engine.getState()) || briefing ? "case" : "home"; });
         break;
+      case "nav-profile": act(() => { view = "profile"; }); break;
+      case "resume": act(() => { view = "case"; }); break;
+      case "new-case": openNewCase(); break;
+      case "begin": act(() => { briefing = false; }); break;
       case "select": {
         const i = Number(btn.getAttribute("data-index"));
-        act(() => trainer.select(i), { guard: false, focus: "opt-" + i });
+        act(() => engine.select(i), { guard: false, focus: "opt-" + i });
         break;
       }
-      case "confirm":
-        act(() => trainer.confirm());
+      case "hint": act(() => engine.useHint(), { focus: "confirm" }); break;
+      case "confirm": act(confirmAnswer); break;
+      case "proceed": act(proceed); break;
+      case "skip-scan": {
+        const st = engine.getState();
+        clearScan();
+        act(() => { scanned[st.caseNumber + ":" + st.lastRound.number] = true; });
         break;
-      case "next":
-        act(() => trainer.next());
-        break;
-      case "retry":
-        act(() => trainer.startRetry());
-        break;
-      case "restart":
-        restartCase();
-        break;
-      case "experiment":
-        Visuals.experiment(trainer.getState().question.id, $("#lab-stage"));
-        break;
-      case "sound":
-        Visuals.setMuted(!Visuals.isMuted());
-        btn.textContent = soundLabel();
-        btn.setAttribute("aria-pressed", String(!Visuals.isMuted()));
+      }
+      case "reset-profile":
+        if (window.confirm("Удалить нейропрофиль и текущее дело из этого браузера?")) {
+          Store.clear();
+          window.location.reload();
+        }
         break;
     }
   });
 
   document.addEventListener("keydown", (e) => {
-    if (onIntro || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-    const st = trainer.getState();
+    if (view !== "case" || briefing || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    const st = engine.getState();
     if (st.phase === "question" && /^[1-9]$/.test(e.key)) {
       const i = Number(e.key) - 1;
       if (i < st.question.options.length) {
         e.preventDefault();
-        act(() => trainer.select(i), { guard: false, focus: "opt-" + i });
+        act(() => engine.select(i), { guard: false, focus: "opt-" + i });
       }
       return;
     }
-    if (e.key === "Enter") {
-      // Enter на карточке версии — выбрать её и сразу предъявить.
-      const card = e.target.closest && e.target.closest('[data-action="select"]');
-      if (card && st.phase === "question") {
-        e.preventDefault();
-        const i = Number(card.getAttribute("data-index"));
-        act(() => { trainer.select(i); trainer.confirm(); });
-        return;
-      }
-      // На остальных кнопках Enter и так нажмёт их — не дублируем действие.
-      const tag = e.target && e.target.tagName;
-      if (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "TEXTAREA") return;
-      if (st.phase === "question" && st.selected !== null) {
-        e.preventDefault();
-        act(() => trainer.confirm());
-      } else if (st.phase === "feedback") {
-        e.preventDefault();
-        act(() => trainer.next());
-      }
+    if (e.key !== "Enter") return;
+    const card = e.target.closest && e.target.closest('[data-action="select"]');
+    if (card && st.phase === "question") {
+      e.preventDefault();
+      const i = Number(card.getAttribute("data-index"));
+      act(() => { engine.select(i); confirmAnswer(); });
+      return;
+    }
+    const tag = e.target && e.target.tagName;
+    if (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "TEXTAREA") return;
+    if (st.phase === "question" && st.selected !== null) {
+      e.preventDefault();
+      act(confirmAnswer);
+    } else if (st.phase === "autopsy" || (st.phase === "analysis" && scanned[st.caseNumber + ":" + st.lastRound.number])) {
+      e.preventDefault();
+      act(proceed);
     }
   });
 
