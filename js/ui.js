@@ -6,14 +6,14 @@
   "use strict";
 
   // Короткий SHA коммита сборки — показывается в подвале.
-  const VERSION = "2b98332";
+  const VERSION = "4f9e9cc";
 
   const BANK = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS };
   const stored = Store.load();
   const engine = createEngine(BANK, { saved: stored.session });
   let profile = stored.profile;
 
-  let view = "home";        // home | case | profile
+  let view = "home";        // home | case | profile | ops
   let briefing = false;     // экран CASE OPENED перед стартом раунда
   let lastKey = null;
   let locked = false;
@@ -180,6 +180,13 @@
       '<section class="card story-teaser" aria-label="Сюжет"><span class="card-kicker">СЮЖЕТ · НОЧЬ В НЕЙРОПОЛИСЕ</span>' +
       '<p class="story-text">' + esc(Story.INTRO[0]) + "</p>" +
       '<p class="story-text muted">' + esc(Story.INTRO[1]) + "</p></section>" +
+      '<section class="card ops-teaser" aria-label="Полевые операции">' +
+      '<div><span class="card-kicker">FIELD OPS · ПОЛЕВЫЕ ОПЕРАЦИИ</span>' +
+      '<h2 class="card-title">Пиши код сам — дрон выполнит его на месте происшествия</h2>' +
+      "<p>6 операций: переменные, циклы, условия, списки и функции. Каждая строка программы — движение дрона на поле, " +
+      "а раскладка меняется при каждом запуске, так что работает только настоящий алгоритм.</p></div>" +
+      '<button type="button" class="btn btn-primary" data-action="nav-ops" data-focus="home-ops">К операциям · ' +
+      OpsUI.solvedCount() + "/" + Levels.LIST.length + "</button></section>" +
       '<section class="mechanics" aria-label="Механики">' +
       mechanics.map((m, i) =>
         '<article class="card mech"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] +
@@ -462,6 +469,7 @@
       '<div class="stat"><b>' + profile.casesOpened + "</b><span>дел открыто</span></div>" +
       '<div class="stat"><b>' + profile.casesClosed + "</b><span>дел закрыто</span></div>" +
       '<div class="stat"><b>' + all.length + "</b><span>ответов</span></div>" +
+      '<div class="stat"><b>' + OpsUI.solvedCount() + "/" + Levels.LIST.length + "</b><span>полевых операций</span></div>" +
       '<div class="stat"><b>' + (all.length ? Math.round((correct / all.length) * 100) : 0) + "%</b><span>точность</span></div>" +
       "</div>" +
       '<div class="grid-2">' + mapCard("Карта знаний") +
@@ -504,6 +512,7 @@
   function renderChrome() {
     $("#nav-case").classList.toggle("is-active", view === "case");
     $("#nav-profile").classList.toggle("is-active", view === "profile");
+    $("#nav-ops").classList.toggle("is-active", view === "ops");
     const chip = $("#ai-chip");
     if (AI.isConnected()) {
       chip.textContent = "ИИ-разбор подключён";
@@ -516,6 +525,7 @@
   }
 
   function screenKey(st) {
+    if (view === "ops") return OpsUI.key();
     if (view !== "case") return view;
     if (briefing) return "briefing";
     const parts = [st.phase, st.caseNumber];
@@ -531,8 +541,10 @@
     const keep = focusId || (active && active.getAttribute && active.getAttribute("data-focus"));
 
     clearScan();
+    if (view !== "ops") OpsUI.unmount();
     let html;
     if (view === "profile") html = profileView();
+    else if (view === "ops") html = OpsUI.view();
     else if (view === "case" && briefing) html = briefingView();
     else if (view === "case" && st.phase !== "idle") {
       html = { question: questionView, analysis: analysisView, autopsy: autopsyView, closed: closedView }[st.phase](st);
@@ -541,6 +553,7 @@
       html = homeView(st);
     }
     $("#screen").innerHTML = html;
+    if (view === "ops") OpsUI.mount();
     renderStepper(st);
     renderChrome();
 
@@ -672,7 +685,9 @@
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn || btn.disabled) return;
-    switch (btn.getAttribute("data-action")) {
+    const action = btn.getAttribute("data-action");
+    if (action.indexOf("op-") === 0) { OpsUI.handle(action, btn); return; }
+    switch (action) {
       case "home": act(() => { view = "home"; briefing = false; }); break;
       case "nav-case":
         act(() => { view = caseActive(engine.getState()) || briefing ? "case" : "home"; });
@@ -701,6 +716,7 @@
         act(() => { scanned[st.caseNumber + ":" + st.lastRound.number] = true; });
         break;
       }
+      case "nav-ops": act(() => { OpsUI.unmount(); view = "ops"; }); break;
       case "reset-profile":
         if (window.confirm("Удалить нейропрофиль и текущее дело из этого браузера?")) {
           Store.clear();
@@ -737,6 +753,33 @@
     } else if (st.phase === "autopsy" || (st.phase === "analysis" && scanned[st.caseNumber + ":" + st.lastRound.number])) {
       e.preventDefault();
       act(proceed);
+    }
+  });
+
+  OpsUI.init({
+    profile,
+    persist,
+    esc,
+    adaBlock,
+    heading,
+    announce,
+    misTitle: (k) => (MISCONCEPTIONS[k] ? MISCONCEPTIONS[k].title : k),
+    rerender: () => { lastKey = null; render(); },
+    onSolved(level, result, hintUsed) {
+      const first = !profile.ops[level.id];
+      const prev = profile.ops[level.id];
+      profile.ops[level.id] = {
+        solved: true,
+        lines: prev ? Math.min(prev.lines, result.lines) : result.lines,
+        actions: prev ? Math.min(prev.actions, result.actions) : result.actions,
+        at: Date.now()
+      };
+      // Первое прохождение засчитывается в освоение темы
+      if (first) {
+        profile.attempts.push({ qid: level.id, topic: level.topic, correct: true, misconception: null, round: -1,
+          roundType: "ops", source: "ops", timeMs: 0, changes: 0, sawCorrect: false, hintUsed: hintUsed, at: Date.now() });
+      }
+      persist();
     }
   });
 
