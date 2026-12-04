@@ -12,7 +12,7 @@ const KnowledgeMap = (function () {
     funcs: [332, 62],
     arrays: [332, 228]
   };
-  const COLORS = { unseen: "#5B556E", weak: "#F87171", learning: "#38BDF8", mastered: "#4ADE80" };
+  const COLORS = { unseen: "#5C5F68", weak: "#CF7F6E", learning: "#7FA3B8", mastered: "#8DB38B" };
   const STATUS_TEXT = { unseen: "не исследована", weak: "слабое место", learning: "в процессе", mastered: "освоена" };
   const R = 30;
   const C = 2 * Math.PI * R;
@@ -42,7 +42,7 @@ const KnowledgeMap = (function () {
       return (
         '<g class="km-node km-' + t.status + (hl ? " is-highlight" : "") + '" transform="translate(' + p[0] + " " + p[1] + ')">' +
         '<circle class="km-glow" r="' + (R + 12) + '" fill="' + color + '"/>' +
-        '<circle r="' + R + '" fill="#14111D" stroke="#2C2640" stroke-width="6"/>' +
+        '<circle r="' + R + '" fill="#15171D" stroke="#2B2F38" stroke-width="6"/>' +
         '<circle class="km-ring" r="' + R + '" fill="none" stroke="' + color + '" stroke-width="6" stroke-linecap="round"' +
         ' stroke-dasharray="' + dash.toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90)"/>' +
         '<text class="km-pct" y="5" text-anchor="middle">' + (t.status === "unseen" ? "—" : t.mastery + "%") + "</text>" +
@@ -55,7 +55,7 @@ const KnowledgeMap = (function () {
 
     return (
       '<svg class="km" viewBox="0 0 410 300" role="img" aria-label="Карта знаний. ' + esc(summary) + '">' +
-      '<defs><linearGradient id="kmEdge" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>' +
+      '<defs><linearGradient id="kmEdge" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#C9A86A"/><stop offset="1" stop-color="#7FA3B8"/></linearGradient></defs>' +
       edges + nodes + "</svg>"
     );
   }

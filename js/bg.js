@@ -23,10 +23,10 @@
     nodes = Array.from({ length: count }, () => ({
       x: Math.random() * w,
       y: Math.random() * h,
-      vx: (Math.random() - 0.5) * 0.25,
-      vy: (Math.random() - 0.5) * 0.25,
+      vx: (Math.random() - 0.5) * 0.12,
+      vy: (Math.random() - 0.5) * 0.12,
       r: 1 + Math.random() * 1.6,
-      c: Math.random() < 0.7 ? "167,139,250" : "56,189,248"
+      c: Math.random() < 0.7 ? "201,168,106" : "127,163,184"
     }));
     draw();
   }
@@ -41,7 +41,7 @@
         const dx = a.x - b.x, dy = a.y - b.y;
         const d = Math.sqrt(dx * dx + dy * dy);
         if (d < max) {
-          ctx.strokeStyle = "rgba(" + a.c + "," + (0.13 * (1 - d / max)).toFixed(3) + ")";
+          ctx.strokeStyle = "rgba(" + a.c + "," + (0.07 * (1 - d / max)).toFixed(3) + ")";
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
@@ -51,7 +51,7 @@
       }
     }
     nodes.forEach((n) => {
-      ctx.fillStyle = "rgba(" + n.c + ",0.55)";
+      ctx.fillStyle = "rgba(" + n.c + ",0.3)";
       ctx.beginPath();
       ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
       ctx.fill();

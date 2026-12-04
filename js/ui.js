@@ -110,8 +110,8 @@
     const pct = total ? correct / total : 0;
     return (
       '<svg class="ring" viewBox="0 0 128 128" aria-hidden="true">' +
-      '<defs><linearGradient id="ringG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>' +
-      '<circle cx="64" cy="64" r="' + r + '" fill="none" stroke="#2C2640" stroke-width="10"/>' +
+      '<defs><linearGradient id="ringG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#D9BC85"/><stop offset="1" stop-color="#B8925A"/></linearGradient></defs>' +
+      '<circle cx="64" cy="64" r="' + r + '" fill="none" stroke="#2B2F38" stroke-width="10"/>' +
       '<circle class="ring-val" cx="64" cy="64" r="' + r + '" fill="none" stroke="url(#ringG)" stroke-width="10" stroke-linecap="round"' +
       ' stroke-dasharray="' + (c * pct).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 64 64)"/>' +
       '<text x="64" y="62" text-anchor="middle" class="ring-num">' + correct + "/" + total + "</text>" +
@@ -374,7 +374,7 @@
       '<section class="screen closed">' +
       stageTag(5) +
       '<div class="closed-hero">' +
-      '<div class="closed-badge" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64"><path d="M18 33l9 9 19-20" fill="none" stroke="#4ADE80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+      '<div class="closed-badge" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64"><path d="M18 33l9 9 19-20" fill="none" stroke="#8DB38B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
       heading("Дело № " + profile.casesOpened + " закрыто", "closed-title") +
       '<p class="lead">' + (st.rounds.length > 1
         ? "Ты разобрал ошибки и подтвердил понимание в повторном расследовании."

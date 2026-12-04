@@ -6,15 +6,15 @@
   <title>NEUROTRACE — тесты</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <style>
-    body { margin: 0; padding: 24px; background: #0D0B14; color: #E5E7EB;
+    body { margin: 0; padding: 24px; background: #12141A; color: #E5E7EB;
            font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    h1 { font-family: ui-monospace, Menlo, monospace; color: #A78BFA; letter-spacing: .08em; }
+    h1 { font-family: ui-monospace, Menlo, monospace; color: #C9A86A; letter-spacing: .08em; }
     ol { list-style: none; padding: 0; max-width: 900px; }
-    li { background: #191624; border: 1px solid rgba(167,139,250,.25); border-radius: 8px; padding: 12px 16px; margin: 8px 0; }
-    .pass b { color: #4ADE80; } .fail b { color: #F87171; }
-    pre { white-space: pre-wrap; color: #FCA5A5; margin: 8px 0 0; }
+    li { background: #1A1D24; border: 1px solid rgba(201,168,106,.25); border-radius: 8px; padding: 12px 16px; margin: 8px 0; }
+    .pass b { color: #8DB38B; } .fail b { color: #CF7F6E; }
+    pre { white-space: pre-wrap; color: #E3A898; margin: 8px 0 0; }
     #summary { font-size: 1.2rem; font-weight: 700; }
-    a { color: #38BDF8; }
+    a { color: #7FA3B8; }
   </style>
 </head>
 <body>
@@ -62,7 +62,7 @@
     const all = TEST_CASES.length;
     const summary = document.getElementById("summary");
     summary.textContent = (passed === all ? "✓ " : "✗ ") + "Пройдено: " + passed + " из " + all;
-    summary.style.color = passed === all ? "#4ADE80" : "#F87171";
+    summary.style.color = passed === all ? "#8DB38B" : "#CF7F6E";
   </script>
 </body>
 </html>
