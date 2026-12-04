@@ -35,6 +35,7 @@ function createEngine(bank, opts) {
   const TOPICS = bank.TOPICS;
   const now = opts.now || (() => Date.now());
   const PER_TOPIC = opts.perTopic || 2;
+  const ORDER = opts.order || (opts.perTopic ? null : bank.CASE_ORDER) || null;
   const MAX_HINT = 3;               // уровни подсказок в операции
   const OPS = opts.ops || [];       // [{ id, topic }] — операции с кодом, по одной на тему
   const opById = {};
@@ -103,11 +104,15 @@ function createEngine(bank, opts) {
     const caseNumber = s.caseNumber + 1;
     s = blank();
     s.caseNumber = caseNumber;
-    // По темам: v1, v2, операция по переменным, l1, l2, операция по циклам, …
+    // Порядок задаёт база (CASE_ORDER); без него — по PER_TOPIC задач на тему.
+    // Операция темы встаёт сразу после последней задачи этой темы.
+    const ids = ORDER || [].concat(...TOPICS.map((t) => topicQuestions(t.id).slice(0, PER_TOPIC).map((q) => q.id)));
     const queue = [];
-    TOPICS.forEach((t) => {
-      topicQuestions(t.id).slice(0, PER_TOPIC).forEach((q) => queue.push(q.id));
-      OPS.filter((o) => o.topic === t.id).forEach((o) => queue.push(o.id));
+    ids.forEach((id, i) => {
+      queue.push(id);
+      const t = byId[id].topic;
+      if (ids.slice(i + 1).some((x) => byId[x].topic === t)) return;
+      OPS.filter((o) => o.topic === t).forEach((o) => queue.push(o.id));
     });
     startRound("evidence", 0, queue, []);
   }

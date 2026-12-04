@@ -8,7 +8,7 @@
   // Короткий SHA коммита сборки — показывается в подвале.
   const VERSION = "e22ed38";
 
-  const BANK = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS };
+  const BANK = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER };
   const stored = Store.load();
   const OPS = Levels.LIST.map((l) => ({ id: l.id, topic: l.topic }));
   const engine = createEngine(BANK, { saved: stored.session, ops: OPS });
@@ -209,7 +209,7 @@
         : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">Открыть дело</button>') +
       (hasProfile ? '<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="hero-profile">Нейропрофиль</button>' : "") +
       "</div>" +
-      '<p class="micro">10 улик · 5 программ для дрона · 5 подозреваемых · ~20 минут</p>' +
+      '<p class="micro">9 улик · 5 программ для дрона · 5 подозреваемых · ~20 минут</p>' +
       '<span class="stamp hero-stamp" aria-hidden="true">секретно</span>' +
       "</div>" +
       // Улики на доске

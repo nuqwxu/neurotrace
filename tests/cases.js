@@ -73,7 +73,7 @@ const TEST_CASES = (function () {
       }
     },
     {
-      name: "Сбор улик: 10 задач, по 2 на тему подряд, правильный ответ не раскрывается",
+      name: "Сбор улик: 9 задач — сначала три из первого задания (переменные, циклы, условия), правильный ответ не раскрывается",
       run(assert, env) {
         const e = newEngine(env);
         assert.strictEqual(e.getState().phase, "idle");
@@ -82,15 +82,23 @@ const TEST_CASES = (function () {
         assert.strictEqual(st.phase, "question");
         assert.strictEqual(st.round.type, "evidence");
         assert.strictEqual(st.round.label, "Сбор улик");
-        assert.strictEqual(st.round.total, 10);
+        assert.strictEqual(st.round.total, 9);
         assert.strictEqual(st.question.correct, undefined, "correct скрыт");
         assert.strictEqual(st.question.diagnoses, undefined, "диагнозы скрыты");
         const seen = playRound(env, e, []);
-        assert.deepStrictEqual(seen, ["v1", "v2", "l1", "l2", "c1", "c2", "a1", "a2", "f1", "f2"]);
+        assert.deepStrictEqual(seen, ["v1", "l1", "c1", "v2", "l2", "c2", "a1", "a2", "f1"]);
+        // Первые три — дословно из первого задания
+        const first = seen.slice(0, 3).map((id) => byId(env.bank, id));
+        assert.deepStrictEqual(first.map((q) => q.text), [
+          "x = 3, затем x = x + 2. Чему равно x?",
+          "Сколько раз прозвучит сигнал по команде «повторить 4 раза: подать сигнал»?",
+          "Зачёт дают при балле ≥ 70. Что получит ученик с 70 баллами?"
+        ]);
+        assert.deepStrictEqual(first.map((q) => [q.options, q.correct]), [[["3", "5", "6"], 1], [["1", "3", "4"], 2], [["Зачёт", "Незачёт"], 0]]);
       }
     },
     {
-      name: "Операции обязательны: после двух задач темы — программа; без успешного запуска дальше нельзя",
+      name: "Операции обязательны: после последней задачи темы — программа; без успешного запуска дальше нельзя",
       run(assert, env) {
         const ops = env.Levels.LIST.map((l) => ({ id: l.id, topic: l.topic }));
         const e = env.createEngine(env.bank, { now: () => 0, ops });
@@ -117,12 +125,12 @@ const TEST_CASES = (function () {
           e.opRun({ ok: true });
           e.proceed();
         }
-        assert.deepStrictEqual(order, ["v1", "v2", "op_vars", "l1", "l2", "op_loops", "c1", "c2", "op_cond",
-          "a1", "a2", "op_arrays", "f1", "f2", "op_funcs"]);
+        assert.deepStrictEqual(order, ["v1", "l1", "c1", "v2", "op_vars", "l2", "op_loops", "c2", "op_cond",
+          "a1", "a2", "op_arrays", "f1", "op_funcs"]);
         const st = e.getState();
         assert.strictEqual(st.phase, "analysis");
         // Счёт раунда — только по викторине; операции отдельно
-        assert.deepStrictEqual([st.lastRound.correct, st.lastRound.total], [9, 10]);
+        assert.deepStrictEqual([st.lastRound.correct, st.lastRound.total], [8, 9]);
         assert.deepStrictEqual(st.lastRound.ops.map((o) => o.firstTry), [true, false, true, true, true]);
         const loopOp = st.attempts.find((a) => a.qid === "op_loops");
         assert.strictEqual(loopOp.kind, "op");
@@ -147,7 +155,7 @@ const TEST_CASES = (function () {
         const ops = env.Levels.LIST.map((l) => ({ id: l.id, topic: l.topic }));
         const e = env.createEngine(env.bank, { now: () => 0, ops });
         e.start();
-        ["v1", "v2"].forEach((id) => { e.select(byId(env.bank, id).correct); e.confirm(); });
+        ["v1", "l1", "c1", "v2"].forEach((id) => { e.select(byId(env.bank, id).correct); e.confirm(); });
         assert.strictEqual(e.getState().phase, "operation");
         e.useHint();
         e.useHint();
@@ -163,7 +171,7 @@ const TEST_CASES = (function () {
         const att = e.getState().attempts.find((a) => a.kind === "op");
         assert.strictEqual(att.hintLevel, 3);
         // Пропуск: только после всех трёх подсказок
-        ["l1", "l2"].forEach((id) => { e.select(byId(env.bank, id).correct); e.confirm(); });
+        ["l2"].forEach((id) => { e.select(byId(env.bank, id).correct); e.confirm(); });
         assert.strictEqual(e.getState().operation.id, "op_loops");
         e.opSkip();
         assert.strictEqual(e.getState().operation.id, "op_loops", "без подсказок пропустить нельзя");
@@ -180,19 +188,19 @@ const TEST_CASES = (function () {
       }
     },
     {
-      name: "Всё верно → анализ 10/10 → дело закрыто без разбора",
+      name: "Всё верно → анализ 9/9 → дело закрыто без разбора",
       run(assert, env) {
         const e = newEngine(env);
         e.start();
         playRound(env, e, []);
         let st = e.getState();
         assert.strictEqual(st.phase, "analysis");
-        assert.strictEqual(st.lastRound.correct, 10);
+        assert.strictEqual(st.lastRound.correct, 9);
         assert.strictEqual(st.nextPlan, null);
         e.proceed();
         st = e.getState();
         assert.strictEqual(st.phase, "closed");
-        assert.deepStrictEqual(st.rounds.map((r) => [r.label, r.correct, r.total]), [["Сбор улик", 10, 10]]);
+        assert.deepStrictEqual(st.rounds.map((r) => [r.label, r.correct, r.total]), [["Сбор улик", 9, 9]]);
       }
     },
     {
@@ -202,7 +210,7 @@ const TEST_CASES = (function () {
         e.start();
         playRound(env, e, ["v1", "l2"]);
         let st = e.getState();
-        assert.strictEqual(st.lastRound.correct, 8);
+        assert.strictEqual(st.lastRound.correct, 7);
         assert.deepStrictEqual(st.lastRound.wrong, ["v1", "l2"]);
         assert.deepStrictEqual(st.nextPlan, { repeat: 2, fresh: 2, total: 4 });
         e.proceed();
@@ -255,7 +263,7 @@ const TEST_CASES = (function () {
         st = e.getState();
         assert.strictEqual(st.phase, "closed");
         assert.deepStrictEqual(st.rounds.map((r) => r.correct + "/" + r.total),
-          ["9/10", "0/2", "2/3", "1/1"]);
+          ["8/9", "0/2", "2/3", "1/1"]);
       }
     },
     {
