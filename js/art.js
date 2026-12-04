@@ -220,9 +220,9 @@ const Art = (function () {
         '<path d="M98 132 C94 146 100 160 96 176" stroke="#0C0A09" stroke-width="2.5" fill="none"/>' +
         '<path class="f" d="M97 124 l-5 -4 M100 125 l5 -3 M98 126 l0 5" stroke="#E8101A" stroke-width="1.4"/>' +
         // Лента ограждения
-        '<g class="f"><path d="M40 214 L366 128 L370 144 L44 230 Z" fill="#C92A2A"/>' +
+        '<g class="f"><path d="M40 214 L366 128 L370 144 L44 230 Z" fill="#E8101A"/>' +
         L('<text x="206" y="182" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="3" fill="#0C0A09" transform="rotate(-14.8 206 182)" style="font-family:var(--mono)">НЕ ВХОДИТЬ · НЕ ВХОДИТЬ · НЕ ВХОДИТЬ</text>') +
-        '<path d="M52 140 L360 226 L356 240 L48 154 Z" fill="#A82222" opacity="0.92"/>' +
+        '<path d="M52 140 L360 226 L356 240 L48 154 Z" fill="#B80C14" opacity="0.92"/>' +
         L('<text x="204" y="194" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="3" fill="#0C0A09" transform="rotate(15.6 204 194)" style="font-family:var(--mono)">ПОЛИЦИЯ · ПОЛИЦИЯ · ПОЛИЦИЯ</text></g>') +
         finish(400, 300));
     },
