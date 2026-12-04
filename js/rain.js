@@ -1,131 +1,169 @@
 /*
- * NEUROTRACE — дождь на главной, как на лобовом стекле.
- * Капля врезается в стекло (вспышка, кольцо, брызги), остаётся линзой с бликом,
- * крупные капли стекают вниз, собирают мелкие и оставляют дорожку.
+ * NEUROTRACE — мокрое стекло на главной.
+ * Слой водяной пыли, неровные капли-линзы (тёмный край, тонкий свет снизу, маленький блик),
+ * крупные капли стекают, вбирают мелкие и стирают пыль, оставляя мокрую дорожку.
  * Canvas поверх доски, под шапкой; клики проходят насквозь.
- * При «уменьшить движение» — неподвижные капли без анимации. Скрытая вкладка — пауза.
+ * При «уменьшить движение» — неподвижное мокрое стекло. Скрытая вкладка — пауза.
  */
 const Rain = (function () {
   "use strict";
-  let canvas = null, ctx = null, drops = [], splashes = [];
-  let raf = 0, running = false, shown = false, w = 0, h = 0, dpr = 1, last = 0, spawnAcc = 0;
+  let canvas = null, ctx = null, mist = null, mctx = null;
+  let drops = [], raf = 0, running = false, shown = false, w = 0, h = 0, dpr = 1, last = 0, spawnAcc = 0;
 
   const reduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const rnd = (a, b) => a + Math.random() * (b - a);
+  const TAU = Math.PI * 2;
 
-  function maxDrops() { return Math.round(Math.min(260, (w * h) / 5000)); }
+  function maxDrops() { return Math.round(Math.min(140, (w * h) / 9000)); }
 
-  function makeDrop(x, y, r, impact) {
-    return {
-      x, y, r,
-      sx: rnd(0.9, 1.05), sy: rnd(1.0, 1.18), // капля чуть вытянута по вертикали
-      age: impact ? 0 : 1, life: rnd(7, 16),
-      vy: 0, slide: false, trail: 0, wob: rnd(0, 6.28)
-    };
+  // Неровный контур: радиус по углу с несколькими гармониками
+  function shape() {
+    const k = [rnd(0, 0.08), rnd(0, 0.06), rnd(0, 0.04)], ph = [rnd(0, TAU), rnd(0, TAU), rnd(0, TAU)];
+    return (a) => 1 + k[0] * Math.sin(2 * a + ph[0]) + k[1] * Math.sin(3 * a + ph[1]) + k[2] * Math.sin(5 * a + ph[2]);
   }
 
-  // Удар: крупная капля, кольцо и пара брызг вокруг
+  function blob(c, r, f, sy) {
+    c.beginPath();
+    for (let i = 0; i <= 28; i++) {
+      const a = (i / 28) * TAU, rr = r * f(a);
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr * sy;
+      if (i) c.lineTo(x, y); else c.moveTo(x, y);
+    }
+    c.closePath();
+  }
+
+  // Капля рисуется один раз в свой маленький canvas, дальше только копируется
+  function sprite(d) {
+    const r = d.r, sy = d.sy, pad = 3, size = Math.ceil((r * 1.25 * Math.max(1, sy) + pad) * 2);
+    const c = document.createElement("canvas");
+    c.width = c.height = Math.ceil(size * dpr);
+    const g = c.getContext("2d");
+    g.scale(dpr, dpr);
+    g.translate(size / 2, size / 2);
+
+    // линза: почти прозрачная середина, тёмный край — так вода преломляет тёмный фон
+    blob(g, r, d.f, sy);
+    const body = g.createRadialGradient(0, -r * 0.15, r * 0.1, 0, 0, r * 1.1);
+    body.addColorStop(0, "rgba(40, 34, 28, 0.04)");
+    body.addColorStop(0.7, "rgba(15, 12, 10, 0.16)");
+    body.addColorStop(1, "rgba(5, 4, 3, 0.42)");
+    g.fillStyle = body;
+    g.fill();
+
+    // свет лампы, прошедший сквозь каплю, собирается у нижнего края
+    g.save();
+    blob(g, r, d.f, sy);
+    g.clip();
+    const glow = g.createLinearGradient(0, -r * sy, 0, r * sy);
+    glow.addColorStop(0, "rgba(255, 236, 205, 0)");
+    glow.addColorStop(0.62, "rgba(255, 236, 205, 0)");
+    glow.addColorStop(0.92, "rgba(255, 232, 200, " + (0.10 + Math.min(0.12, r * 0.012)) + ")");
+    glow.addColorStop(1, "rgba(255, 232, 200, 0.02)");
+    g.fillStyle = glow;
+    g.fillRect(-r * 1.3, -r * 1.3 * sy, r * 2.6, r * 2.6 * sy);
+    g.restore();
+
+    // маленький блик сверху слева — только у заметных капель
+    if (r > 2.2) {
+      g.fillStyle = "rgba(255, 248, 235, " + Math.min(0.55, 0.18 + r * 0.04) + ")";
+      g.beginPath();
+      g.ellipse(-r * 0.38, -r * 0.45 * sy, Math.max(0.5, r * 0.11), Math.max(0.35, r * 0.07), -0.7, 0, TAU);
+      g.fill();
+    }
+    d.img = c; d.size = size;
+  }
+
+  function makeDrop(x, y, r) {
+    const d = { x, y, r, sy: rnd(1.0, 1.12), f: shape(), age: 0, life: rnd(9, 20), vy: 0, slide: false, trail: 0, wob: rnd(0, TAU) };
+    sprite(d);
+    return d;
+  }
+
+  // Слой водяной пыли: сотни мельчайших капель, рисуется один раз
+  function paintMist() {
+    mist.width = Math.round(w * dpr); mist.height = Math.round(h * dpr);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round((w * h) / 1500);
+    for (let i = 0; i < n; i++) {
+      const x = rnd(0, w), y = rnd(0, h), r = Math.pow(Math.random(), 2.2) * 1.6 + 0.3;
+      mctx.fillStyle = "rgba(8, 6, 5, " + rnd(0.18, 0.35) + ")";
+      mctx.beginPath(); mctx.arc(x, y, r, 0, TAU); mctx.fill();
+      mctx.fillStyle = "rgba(255, 238, 210, " + rnd(0.05, 0.16) + ")";
+      mctx.beginPath(); mctx.arc(x - r * 0.2, y + r * 0.35, r * 0.45, 0, TAU); mctx.fill();
+    }
+  }
+
+  // Стекающая капля стирает пыль: мокрая дорожка остаётся чистой
+  function wipe(x, y, r) {
+    mctx.save();
+    mctx.globalCompositeOperation = "destination-out";
+    mctx.fillStyle = "rgba(0, 0, 0, 0.9)";
+    mctx.beginPath(); mctx.ellipse(x, y, r * 0.85, r, 0, 0, TAU); mctx.fill();
+    mctx.restore();
+  }
+
   function hit() {
     const x = rnd(0, w), y = rnd(0, h);
-    const r = Math.random() < 0.22 ? rnd(8, 14) : rnd(2.5, 7);
-    drops.push(makeDrop(x, y, r, true));
-    splashes.push({ x, y, r, t: 0 });
-    const n = r > 6 ? 2 + (Math.random() * 4 | 0) : Math.random() * 2 | 0;
-    for (let i = 0; i < n; i++) {
-      const a = rnd(0, 6.28), d = r * rnd(1.6, 3.4);
-      drops.push(makeDrop(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, rnd(0.7, 1.6), true));
+    const r = Math.random() < 0.2 ? rnd(4.5, 8) : rnd(1.2, 3.8);
+    drops.push(makeDrop(x, y, r));
+    if (r > 4 && Math.random() < 0.6) {
+      for (let i = 0, n = 1 + (Math.random() * 3 | 0); i < n; i++) {
+        const a = rnd(0, TAU), dist = r * rnd(1.5, 3);
+        drops.push(makeDrop(x + Math.cos(a) * dist, y + Math.sin(a) * dist, rnd(0.5, 1.2)));
+      }
     }
-  }
-
-  // Капля-линза: тень, тело, светлый край снизу (свет проходит сквозь воду), блик сверху слева
-  function drawDrop(d, k) {
-    const rx = d.r * d.sx * k, ry = d.r * d.sy * k;
-    if (rx < 0.3) return;
-    const fade = Math.min(1, d.age / 0.12) * Math.min(1, (d.life - d.age) / 2.5);
-    if (fade <= 0) return;
-    ctx.save();
-    ctx.globalAlpha = fade;
-    ctx.translate(d.x, d.y);
-
-    // тень капли на стекле
-    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
-    ctx.beginPath(); ctx.ellipse(rx * 0.12, ry * 0.22, rx, ry, 0, 0, 6.2832); ctx.fill();
-
-    // тело
-    const body = ctx.createRadialGradient(-rx * 0.3, -ry * 0.35, 0, 0, 0, Math.max(rx, ry));
-    body.addColorStop(0, "rgba(255, 255, 255, 0.10)");
-    body.addColorStop(0.55, "rgba(190, 200, 210, 0.07)");
-    body.addColorStop(0.85, "rgba(20, 18, 16, 0.30)");
-    body.addColorStop(1, "rgba(0, 0, 0, 0.45)");
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fill();
-
-    if (rx > 1.3) {
-      // светлый серп снизу
-      ctx.strokeStyle = "rgba(235, 240, 245, 0.32)";
-      ctx.lineWidth = Math.max(0.6, rx * 0.16);
-      ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.78, ry * 0.78, 0, 0.35, 2.8); ctx.stroke();
-      // блик
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.beginPath(); ctx.ellipse(-rx * 0.35, -ry * 0.42, rx * 0.22, ry * 0.15, -0.6, 0, 6.2832); ctx.fill();
-    } else {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
-      ctx.beginPath(); ctx.arc(-rx * 0.3, -ry * 0.3, Math.max(0.35, rx * 0.35), 0, 6.2832); ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function drawSplash(s) {
-    const p = s.t / 0.35; // 0..1
-    if (p >= 1) return;
-    ctx.strokeStyle = "rgba(225, 232, 240, " + (0.45 * (1 - p)) + ")";
-    ctx.lineWidth = Math.max(0.5, s.r * 0.25 * (1 - p));
-    ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r * (1 + p * 2.6), s.r * (0.9 + p * 2.2), 0, 0, 6.2832); ctx.stroke();
   }
 
   function step(dt) {
-    spawnAcc += dt * (w * h) / 45000; // частота ударов растёт с площадью экрана
+    spawnAcc += dt * (w * h) / 90000;
     while (spawnAcc > 1) { spawnAcc -= 1; if (drops.length < maxDrops()) hit(); }
 
     for (const d of drops) {
       d.age += dt;
-      if (!d.slide && d.r > 7 && d.age > 0.5 && Math.random() < dt * 0.35) d.slide = true;
-      if (d.slide) {
-        d.vy = Math.min(d.vy + 260 * dt, 70 + d.r * 14);
-        d.y += d.vy * dt;
-        d.wob += dt * 3;
-        d.x += Math.sin(d.wob) * 6 * dt;
-        d.age = Math.min(d.age, d.life - 3); // стекающая не высыхает
-        d.trail += d.vy * dt;
-        if (d.trail > d.r * 2.2) { // дорожка из мелких капель
-          d.trail = 0;
-          drops.push(makeDrop(d.x + rnd(-1, 1), d.y - d.r * 1.6, rnd(0.6, 1.3), false));
-          d.r = Math.max(4, d.r - 0.06);
-        }
+      if (!d.slide && d.r > 5 && d.age > 1 && Math.random() < dt * 0.12) d.slide = true;
+      if (!d.slide) continue;
+      d.vy = Math.min(d.vy + 140 * dt, 40 + d.r * 9);
+      // по стеклу капля идёт рывками: то задерживается, то срывается
+      if (Math.random() < dt * 1.5) d.vy *= 0.25;
+      d.y += d.vy * dt;
+      d.wob += dt * 2.2;
+      d.x += Math.sin(d.wob) * 4 * dt;
+      d.age = Math.min(d.age, d.life - 3);
+      wipe(d.x, d.y - d.r * 0.4, d.r);
+      d.trail += d.vy * dt;
+      if (d.trail > d.r * 3.5) {
+        d.trail = 0;
+        if (Math.random() < 0.7) drops.push(makeDrop(d.x + rnd(-0.6, 0.6), d.y - d.r * 1.8, rnd(0.4, 1)));
       }
     }
-    // стекающая капля вбирает те, что на её пути
     for (const a of drops) {
       if (!a.slide) continue;
       for (const b of drops) {
         if (b === a || b.dead || b.slide) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r * 0.6;
-        if (dx * dx + dy * dy < rr * rr) { a.r = Math.min(18, Math.sqrt(a.r * a.r + b.r * b.r)); b.dead = true; }
+        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r * 0.5;
+        if (dx * dx + dy * dy < rr * rr) {
+          a.r = Math.min(10, Math.sqrt(a.r * a.r + b.r * b.r * 0.6));
+          b.dead = true; a.grow = true;
+        }
       }
+      if (a.grow) { a.grow = false; sprite(a); }
     }
     drops = drops.filter((d) => !d.dead && d.age < d.life && d.y - d.r < h + 10);
-    for (const s of splashes) s.t += dt;
-    splashes = splashes.filter((s) => s.t < 0.35);
   }
 
   function draw() {
     ctx.clearRect(0, 0, w, h);
-    for (const s of splashes) drawSplash(s);
+    ctx.drawImage(mist, 0, 0, w, h);
     for (const d of drops) {
-      // в момент удара капля сплющивается и тут же собирается
-      const k = d.age < 0.12 ? 1.35 - (d.age / 0.12) * 0.35 : 1;
-      drawDrop(d, k);
+      // появление: капля растекается за 80 мс; высыхание — медленно
+      const a = Math.min(1, d.age / 0.08) * Math.min(1, (d.life - d.age) / 3);
+      if (a <= 0) continue;
+      const k = d.age < 0.08 ? 0.7 + (d.age / 0.08) * 0.3 : 1;
+      const s = d.size * k;
+      ctx.globalAlpha = a;
+      ctx.drawImage(d.img, d.x - s / 2, d.y - s / 2, s, s);
     }
+    ctx.globalAlpha = 1;
   }
 
   function frame(t) {
@@ -142,14 +180,15 @@ const Rain = (function () {
     w = window.innerWidth; h = window.innerHeight;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintMist();
     drops = drops.filter((d) => d.x < w && d.y < h);
+    drops.forEach(sprite);
   }
 
-  // Капли, которые уже сидят на стекле к моменту открытия страницы
   function seed(n) {
     for (let i = 0; i < n; i++) {
-      const d = makeDrop(rnd(0, w), rnd(0, h), Math.random() < 0.2 ? rnd(6, 11) : rnd(1.2, 5), false);
-      d.age = rnd(0.3, d.life * 0.5);
+      const d = makeDrop(rnd(0, w), rnd(0, h), Math.random() < 0.18 ? rnd(4, 7) : rnd(0.8, 3.5));
+      d.age = rnd(0.5, d.life * 0.5);
       drops.push(d);
     }
   }
@@ -160,7 +199,9 @@ const Rain = (function () {
     canvas.setAttribute("aria-hidden", "true");
     document.body.appendChild(canvas);
     ctx = canvas.getContext("2d");
-    window.addEventListener("resize", () => { resize(); if (!running && shown) draw(); });
+    mist = document.createElement("canvas");
+    mctx = mist.getContext("2d");
+    window.addEventListener("resize", () => { if (!shown) return; resize(); if (!running) draw(); });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) pause();
       else if (shown) play();
@@ -169,7 +210,7 @@ const Rain = (function () {
 
   function play() {
     if (running || document.hidden) return;
-    if (reduced()) { draw(); return; } // неподвижные капли
+    if (reduced()) { draw(); return; }
     running = true; last = 0;
     raf = requestAnimationFrame(frame);
   }
@@ -180,8 +221,8 @@ const Rain = (function () {
     if (shown) return;
     if (!canvas) init();
     shown = true;
+    drops = [];
     resize();
-    drops = []; splashes = [];
     seed(Math.round(maxDrops() * 0.6));
     canvas.classList.add("is-on");
     play();
