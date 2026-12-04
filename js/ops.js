@@ -44,7 +44,7 @@ const OpsUI = (function () {
       '<g class="rotors" fill="rgba(233,228,216,0.1)" stroke="#E9E4D8" stroke-width="1.5">' +
       '<circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></g>' +
       '<circle cx="20" cy="20" r="8" fill="#141518" stroke="#E9E4D8" stroke-width="2.2"/>' +
-      '<circle cx="20" cy="20" r="3.4" fill="#C4604E"/></svg>';
+      '<circle cx="20" cy="20" r="3.4" fill="#D64545"/></svg>';
   }
 
   function tileContent(c) {
@@ -119,7 +119,7 @@ const OpsUI = (function () {
       "</div>" +
       '<p class="micro" id="op-editor-help">Tab — отступ 4 пробела · Ctrl/⌘ + Enter — запуск · Esc, затем Tab — выйти из редактора</p>' +
       '<div class="actions op-actions">' +
-      '<button type="button" class="btn btn-primary" data-action="op-run" id="op-run">▶ Запустить</button>' +
+      '<button type="button" class="btn ' + (op.solved ? "btn-ghost" : "btn-primary") + '" data-action="op-run" id="op-run">▶ Запустить</button>' +
       '<button type="button" class="btn btn-ghost" data-action="op-stop" id="op-stop" disabled>■ Стоп</button>' +
       '<button type="button" class="btn btn-ghost" data-action="op-reset" id="op-reset">↺ Исходный код</button>' +
       '<label class="op-speed">Скорость <select id="op-speed">' + SPEEDS.map((s, i) =>
@@ -439,13 +439,17 @@ const OpsUI = (function () {
       return;
     }
     if (r.ok) {
+      // Одна сплошная красная кнопка на экран: после успеха главная — «Продолжить»
+      const run = $("#op-run");
+      if (run) { run.classList.remove("btn-primary"); run.classList.add("btn-ghost"); }
       box.innerHTML = successHTML(r.message, r);
       ctx.announce("Улика получена. " + r.message);
       return;
     }
     const d = r.diagnosis;
     box.innerHTML =
-      '<div class="card op-res is-bad"><h2 class="op-res-title">' + (r.compile ? "✗ Ошибка в коде" : "✗ Операция не удалась") + "</h2>" +
+      '<div class="card op-res is-bad"><div class="op-res-head"><span class="false-stamp"><span class="fx" aria-hidden="true">✗</span>ЛОЖНЫЙ СЛЕД</span>' +
+      '<h2 class="op-res-title">' + (r.compile ? "Ошибка в коде" : "Операция не удалась") + "</h2></div>" +
       "<p>" + (r.error && r.error.line ? '<b class="op-line">Строка ' + r.error.line + ":</b> " : "") + ctx.esc(r.message) + "</p>" +
       (d
         ? '<div class="op-diag">' + (d.misconception ? '<p class="mis-chip">' + ctx.esc(ctx.misTitle(d.misconception)) + "</p>" : "") +

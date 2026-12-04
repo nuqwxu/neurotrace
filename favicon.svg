@@ -4,5 +4,5 @@
   <path d="M5 22 L12 10 L19 18 L27 6" fill="none" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="5" cy="22" r="2.6" fill="#C9A86A"/><circle cx="12" cy="10" r="2.6" fill="#C9A86A"/>
   <circle cx="19" cy="18" r="2.6" fill="#7FA3B8"/><circle cx="27" cy="6" r="2.6" fill="#7FA3B8"/>
-  <circle cx="24" cy="26" r="2.4" fill="#CF7F6E"/>
+  <circle cx="24" cy="26" r="2.4" fill="#E06666"/>
 </svg>

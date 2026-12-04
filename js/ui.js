@@ -107,14 +107,18 @@
     );
   }
 
+  // Неверный ответ = штамп «✗ ЛОЖНЫЙ СЛЕД»: отличается от акцента формой, а не только цветом
+  function falseStamp(sm) {
+    return '<span class="false-stamp' + (sm ? ' sm' : '') + '"><span class="fx" aria-hidden="true">✗</span>ЛОЖНЫЙ СЛЕД</span>';
+  }
+
   function scoreRing(correct, total) {
     const r = 52, c = 2 * Math.PI * r;
     const pct = total ? correct / total : 0;
     return (
       '<svg class="ring" viewBox="0 0 128 128" aria-hidden="true">' +
-      '<defs><linearGradient id="ringG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#D9BC85"/><stop offset="1" stop-color="#B8925A"/></linearGradient></defs>' +
-      '<circle cx="64" cy="64" r="' + r + '" fill="none" stroke="#2B2F38" stroke-width="10"/>' +
-      '<circle class="ring-val" cx="64" cy="64" r="' + r + '" fill="none" stroke="url(#ringG)" stroke-width="10" stroke-linecap="round"' +
+      '<circle cx="64" cy="64" r="' + r + '" fill="none" stroke="#2E2925" stroke-width="10"/>' +
+      '<circle class="ring-val" cx="64" cy="64" r="' + r + '" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"' +
       ' stroke-dasharray="' + (c * pct).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 64 64)"/>' +
       '<text x="64" y="62" text-anchor="middle" class="ring-num">' + correct + "/" + total + "</text>" +
       '<text x="64" y="84" text-anchor="middle" class="ring-sub">' + Math.round(pct * 100) + "%</text>" +
@@ -155,7 +159,7 @@
       '<ul class="city-list">' + city.map((c) =>
         '<li class="city-item c-' + c.status + '"><span class="c-icon" aria-hidden="true">' + c.icon + "</span>" +
         '<span class="c-body"><span class="c-place">' + esc(c.suspect) + '</span><span class="c-role">' + esc(c.role) + " · " + esc(c.place) +
-        '</span><span class="c-state">' + label[c.status] +
+        '</span><span class="c-state">' + (c.status === "broken" ? falseStamp(true) : label[c.status]) +
         '</span><span class="c-text">' + esc(c.text) + "</span></span></li>").join("") +
       "</ul></section>"
     );
@@ -480,7 +484,7 @@
       "</div>" +
       '<p class="q-text">' + esc(q.text) + "</p>" + codeBlock(q.code) +
       '<div class="compare">' +
-      '<div class="cmp cmp-bad"><span class="cmp-label">✗ Твой ответ</span><span class="cmp-val">' + esc(q.options[a.chosen]) + "</span></div>" +
+      '<div class="cmp cmp-bad">' + falseStamp(false) + '<span class="cmp-label">Твой ответ</span><span class="cmp-val">' + esc(q.options[a.chosen]) + "</span></div>" +
       '<div class="cmp cmp-ok"><span class="cmp-label">✓ Верный ответ</span><span class="cmp-val">' + esc(q.options[a.correctOption]) + "</span></div>" +
       "</div></article>" +
       '<div class="grid-2">' +
