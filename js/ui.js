@@ -8,7 +8,7 @@
   // Короткий SHA коммита сборки — показывается в подвале.
   const VERSION = "d0e11bd";
 
-  const BANK = { TOPICS, TOPIC_LINKS, MISCONCEPTIONS, QUESTIONS };
+  const BANK = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS };
   const stored = Store.load();
   const engine = createEngine(BANK, { saved: stored.session });
   let profile = stored.profile;
@@ -20,6 +20,7 @@
   const scanned = {};       // раунды, для которых анимация анализа уже показана
   let scanTimers = [];
   const explanations = {};  // кэш разборов: "дело:раунд:задача" → результат AI.explain
+  const openedHints = {};   // подсказки, открытые на экране разбора (только по нажатию)
 
   const reduceMotion = () =>
     !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -120,6 +121,30 @@
     );
   }
 
+  // ───────── Сюжет ─────────
+
+  function adaBlock(text) {
+    if (!text) return "";
+    return '<div class="ada" role="note"><span class="ada-avatar" aria-hidden="true">А</span>' +
+      '<div><span class="ada-name">Ада · аналитик</span><p>' + esc(text) + "</p></div></div>";
+  }
+
+  function cityStrip(st) {
+    const city = Story.city(st, BANK);
+    const fixed = city.filter((c) => c.status === "restored").length;
+    const label = { restored: "✓ работает", broken: "✗ сбой", unchecked: "? не проверено" };
+    return (
+      '<section class="card city" aria-label="Системы Нейрополиса">' +
+      '<div class="card-head"><h2 class="card-title">Системы Нейрополиса</h2>' +
+      '<span class="card-kicker">ВОССТАНОВЛЕНО ' + fixed + " / 5</span></div>" +
+      '<ul class="city-list">' + city.map((c) =>
+        '<li class="city-item c-' + c.status + '"><span class="c-icon" aria-hidden="true">' + c.icon + "</span>" +
+        '<span class="c-body"><span class="c-place">' + esc(c.place) + '</span><span class="c-state">' + label[c.status] +
+        '</span><span class="c-text">' + esc(c.text) + "</span></span></li>").join("") +
+      "</ul></section>"
+    );
+  }
+
   // ───────── Экраны ─────────
 
   function homeView(st) {
@@ -152,6 +177,9 @@
       "</div>" +
       '<div class="hero-visual">' + mapCard(hasProfile ? "Твоя карта знаний" : "Карта знаний — пока пустая") + "</div>" +
       "</div>" +
+      '<section class="card story-teaser" aria-label="Сюжет"><span class="card-kicker">СЮЖЕТ · НОЧЬ В НЕЙРОПОЛИСЕ</span>' +
+      '<p class="story-text">' + esc(Story.INTRO[0]) + "</p>" +
+      '<p class="story-text muted">' + esc(Story.INTRO[1]) + "</p></section>" +
       '<section class="mechanics" aria-label="Механики">' +
       mechanics.map((m, i) =>
         '<article class="card mech"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] +
@@ -170,15 +198,20 @@
     return (
       '<section class="screen briefing">' +
       stageTag(0) +
-      heading("Дело № " + profile.casesOpened + " открыто") +
+      heading("Дело № " + profile.casesOpened + ": Ночь в Нейрополисе") +
       '<div class="card brief-card scan">' +
+      Story.INTRO.map((t) => '<p class="story-text">' + esc(t) + "</p>").join("") +
+      "</div>" +
+      cityStrip(engine.getState()) +
+      '<div class="card">' +
+      '<h2 class="card-title">Правила расследования</h2>' +
       '<ul class="brief-list">' +
       "<li><b>10 улик</b> — по две задачи на каждую тему: переменные, циклы, условия, массивы, функции.</li>" +
       "<li><b>Без подсказок о правильности</b> — результаты откроются после анализа раунда.</li>" +
-      "<li><b>Подсказка</b> доступна в каждой задаче, но учитывается в профиле.</li>" +
+      "<li><b>Подсказка</b> скрыта — открывается только по кнопке и учитывается в профиле.</li>" +
       "<li><b>Ошибки не провал</b> — по ним будет разбор и повторное расследование.</li>" +
       "</ul></div>" +
-      '<div class="actions"><button type="button" class="btn btn-primary" data-action="begin" data-focus="begin">Начать сбор улик</button></div>' +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="begin" data-focus="begin">Выехать на место происшествия</button></div>' +
       '<p class="micro">Управление: клавиши 1–4 — выбор, Enter — зафиксировать ответ.</p>' +
       "</section>"
     );
@@ -200,6 +233,7 @@
       );
     }).join("");
 
+    const loc = LOCATIONS[q.topic];
     return (
       '<section class="screen question">' +
       stageTag(isEvidence ? 1 : 4, st.round.label) +
@@ -208,7 +242,11 @@
       '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
       '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>" +
+      adaBlock(Story.ada(st, null, BANK)) +
       '<article class="card evidence scan">' +
+      '<p class="scene"><span class="scene-icon" aria-hidden="true">' + loc.icon + '</span><span class="scene-place">' +
+      esc(loc.place) + "</span>" + (q.isRepeat ? '<span class="scene-note">повторный осмотр</span>' : "") + "</p>" +
+      (q.story ? '<p class="story-line">' + esc(q.story) + "</p>" : "") +
       '<div class="chips">' +
       '<span class="chip chip-topic">' + esc(q.topicName) + "</span>" +
       '<span class="chip chip-level"><span class="dots" aria-hidden="true">' + levelDots + "</span>Уровень " + q.level + "</span>" +
@@ -282,6 +320,8 @@
       '<section class="screen analysis">' +
       stageTag(2, r.label) +
       heading("Анализ: раскрыто " + r.correct + " из " + r.total) +
+      adaBlock(Story.ada(st, patterns, BANK)) +
+      cityStrip(st) +
       '<div class="grid-2">' +
       '<section class="card score-card" aria-label="Результат раунда">' +
       '<div class="score-row">' + scoreRing(r.correct, r.total) +
@@ -332,7 +372,8 @@
     return (
       '<section class="screen autopsy">' +
       stageTag(3, "ошибка " + (a.index + 1) + " из " + a.total) +
-      heading("Разбор ошибки: " + esc(q.topicName)) +
+      heading("Разбор ошибки: " + esc(LOCATIONS[q.topic].place)) +
+      adaBlock(Story.ada(st, null, BANK)) +
       '<article class="card evidence">' +
       '<div class="chips"><span class="chip chip-topic">' + esc(q.topicName) + '</span><span class="chip">Улика ' + esc(q.id.toUpperCase()) + "</span>" +
       (a.timesWrong > 1 ? '<span class="chip chip-repeat">Ошибка повторяется ' + a.timesWrong + "-й раз</span>" : "") +
@@ -355,7 +396,11 @@
       (ex && ex.analogy
         ? '<section class="card analogy"><h2 class="card-title">Бытовая аналогия</h2><p>' + esc(ex.analogy) + "</p></section>"
         : "") +
-      '<section class="card"><h2 class="card-title">Правило</h2><p>' + esc(a.explanation) + '</p><p class="muted">Подсказка на будущее: ' + esc(a.hint) + "</p></section>" +
+      '<section class="card"><h2 class="card-title">Правило</h2><p>' + esc(a.explanation) + "</p>" +
+      (openedHints[key]
+        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">💡</span><p><b>Подсказка.</b> ' + esc(a.hint) + "</p></div>"
+        : '<button type="button" class="btn btn-ghost btn-sm" data-action="autopsy-hint" data-focus="autopsy-hint">💡 Показать подсказку</button>') +
+      "</section>" +
       "</div></div>" +
       '<p class="micro">Эта задача вернётся в повторном расследовании.</p>' +
       '<div class="actions"><button type="button" class="btn btn-primary" data-action="proceed" data-focus="proceed">' +
@@ -376,10 +421,9 @@
       '<div class="closed-hero">' +
       '<div class="closed-badge" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64"><path d="M18 33l9 9 19-20" fill="none" stroke="#8DB38B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
       heading("Дело № " + profile.casesOpened + " закрыто", "closed-title") +
-      '<p class="lead">' + (st.rounds.length > 1
-        ? "Ты разобрал ошибки и подтвердил понимание в повторном расследовании."
-        : "Все улики раскрыты с первого раза.") + "</p>" +
+      '<p class="lead">' + esc(Story.finale(st, BANK)) + "</p>" +
       "</div>" +
+      cityStrip(st) +
       '<div class="grid-2">' +
       '<section class="card"><div class="card-head"><h2 class="card-title">Журнал расследования</h2><span class="card-kicker">MASTERY TRACKER</span></div>' +
       '<ol class="journal">' + journal + "</ol>" +
@@ -643,6 +687,12 @@
         break;
       }
       case "hint": act(() => engine.useHint(), { focus: "confirm" }); break;
+      case "autopsy-hint": {
+        const st = engine.getState();
+        if (st.phase !== "autopsy") break;
+        act(() => { openedHints[st.caseNumber + ":" + st.lastRound.number + ":" + st.autopsy.question.id] = true; }, { guard: false });
+        break;
+      }
       case "confirm": act(confirmAnswer); break;
       case "proceed": act(proceed); break;
       case "skip-scan": {

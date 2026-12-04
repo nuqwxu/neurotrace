@@ -50,16 +50,18 @@ const TEST_CASES = (function () {
 
   return [
     {
-      name: "База: 5 тем × 4 задачи, у каждого неверного варианта есть диагноз и шаг рассуждения",
+      name: "База: 5 тем × 4 задачи, у каждой задачи есть сюжет, у темы — место, у неверного варианта — диагноз и шаг",
       run(assert, env) {
         const { QUESTIONS, TOPICS, MISCONCEPTIONS } = env.bank;
         assert.strictEqual(QUESTIONS.length, 20);
         TOPICS.forEach((t) => assert.strictEqual(QUESTIONS.filter((q) => q.topic === t.id).length, 4, t.id));
+        TOPICS.forEach((t) => assert.ok(env.bank.LOCATIONS[t.id] && env.bank.LOCATIONS[t.id].place, "место " + t.id));
         const ids = QUESTIONS.map((q) => q.id);
         assert.strictEqual(new Set(ids).size, ids.length, "уникальные id");
         QUESTIONS.forEach((q) => {
           assert.ok(q.correct >= 0 && q.correct < q.options.length, "correct " + q.id);
           assert.ok(q.trace.length >= 2 && q.hint && q.explanation, "разбор " + q.id);
+          assert.ok(q.story, "сюжет " + q.id);
           q.options.forEach((_, i) => {
             if (i === q.correct) return;
             const d = q.diagnoses[i];
@@ -246,6 +248,29 @@ const TEST_CASES = (function () {
           { qid: "v1", correct: true }
         ], env.bank);
         assert.deepStrictEqual(stats.map((x) => [x.key, x.count, x.resolved]), [["assign_no_change", 1, true]]);
+      }
+    },
+    {
+      name: "Сюжет: системы города не выдают правильность до анализа; ошибка → «сбой», исправление → «восстановлена»",
+      run(assert, env) {
+        const S = env.Story;
+        const e = newEngine(env);
+        e.start();
+        const statuses = () => S.city(e.getState(), env.bank).map((c) => c.topic + ":" + c.status).join(" ");
+        // Ответили неверно на первую улику — во время раунда статус не меняется
+        e.select(0);
+        e.confirm();
+        assert.ok(statuses().split(" ").every((x) => x.endsWith(":unchecked")), "во время раунда всё «не проверено»");
+        playRound(env, e, []);
+        let city = S.city(e.getState(), env.bank);
+        assert.strictEqual(city.find((c) => c.topic === "vars").status, "broken");
+        assert.strictEqual(S.restoredCount(e.getState(), env.bank), 4);
+        assert.ok(S.ada(e.getState(), env.Analyzer.scan(e.getState().attempts, env.bank), env.bank).indexOf("4 из 5") !== -1);
+        skipAutopsy(e);
+        playRound(env, e, []);
+        assert.strictEqual(S.restoredCount(e.getState(), env.bank), 5);
+        e.proceed();
+        assert.ok(S.finale(e.getState(), env.bank).indexOf("1 заблуждение") !== -1);
       }
     },
     {

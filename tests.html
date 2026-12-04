@@ -26,6 +26,7 @@
   <script src="js/data.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/analyzer.js"></script>
+  <script src="js/story.js"></script>
   <script src="tests/cases.js"></script>
   <script>
     // Мини-assert для браузера с тем же интерфейсом, что и в Node.
@@ -45,7 +46,7 @@
     TEST_CASES.forEach((tc) => {
       const li = document.createElement("li");
       try {
-        tc.run(assert, { bank: { TOPICS, TOPIC_LINKS, MISCONCEPTIONS, QUESTIONS }, createEngine, Analyzer });
+        tc.run(assert, { bank: { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS }, createEngine, Analyzer, Story });
         passed += 1;
         li.className = "pass";
         li.innerHTML = "<b>✓ Пройден</b> — ";

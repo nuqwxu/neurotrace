@@ -214,6 +214,7 @@ function createEngine(bank, opts) {
       topic: q.topic,
       topicName: topicName[q.topic],
       level: q.level,
+      story: q.story || "",
       text: q.text,
       code: q.code,
       options: q.options.slice(),
