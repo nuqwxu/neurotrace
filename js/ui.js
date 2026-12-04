@@ -851,6 +851,7 @@
     }
     renderStepper(st);
     renderChrome();
+    if (view === "home") Rain.start(); else Rain.stop();
 
     const key = screenKey(st);
     const scr = $("#screen .screen");

@@ -1996,3 +1996,7 @@ html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
 
 /* Фото подозреваемых: белая рамка из того же картона, что полароиды */
 .sus-one { border-color: #D2C9B6; box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.5); }
+
+/* ═════════ Дождь на главной (js/rain.js) ═════════ */
+.rain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; }
+.rain.is-on { opacity: 1; }
