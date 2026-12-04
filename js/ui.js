@@ -17,6 +17,7 @@
   let view = "home";        // home | case | profile
   let briefing = false;     // экран CASE OPENED перед стартом раунда
   let lastKey = null;
+  let forceEnter = false;   // новое дело: экран входит заново, даже если ключ совпал
   let locked = false;
   const scanned = {};       // раунды, для которых анимация анализа уже показана
   let scanTimers = [];
@@ -625,6 +626,11 @@
     }
   }
 
+  // Тот же экран в другом состоянии (код сработал, сканирование закончилось) — без перехода
+  function pageKey(key) {
+    return String(key).replace(/:(solved|res|scan)$/, "");
+  }
+
   function screenKey(st) {
     if (view !== "case") return view;
     if (briefing) return "briefing";
@@ -636,7 +642,34 @@
     return parts.join(":");
   }
 
+  // Переход между экранами: старый уходит (opacity + сдвиг), прокрутка наверх, пока его не видно,
+  // затем новый въезжает. Перерисовка того же экрана — мгновенная.
+  const LEAVE_MS = 200;
+  let leaving = null; // { focusId } пока старый экран уходит
+
   function render(focusId) {
+    if (leaving) { if (focusId) leaving.focusId = focusId; return; } // отрисуем свежее состояние после ухода
+    const old = $("#screen .screen");
+    const next = engine.getState();
+    const nextKey = view === "case" && !briefing && next.phase === "idle" ? "home" : screenKey(next);
+    if (old && lastKey !== null && (forceEnter || pageKey(nextKey) !== pageKey(lastKey)) && !reduceMotion()) {
+      leaving = { focusId };
+      old.classList.remove("is-entering");
+      old.classList.add("is-leaving");
+      old.inert = true; // уходящий экран не реагирует ни на касания, ни на клавиатуру
+      document.body.classList.add("is-switching");
+      setTimeout(() => {
+        const f = leaving.focusId;
+        leaving = null;
+        document.body.classList.remove("is-switching");
+        paint(f);
+      }, LEAVE_MS);
+      return;
+    }
+    paint(focusId);
+  }
+
+  function paint(focusId) {
     const st = engine.getState();
     const active = document.activeElement;
     const keep = focusId || (active && active.getAttribute && active.getAttribute("data-focus"));
@@ -655,7 +688,7 @@
     $("#screen").innerHTML = html;
     if (view === "case" && !briefing && st.phase === "operation") OpsUI.mount();
     if (view === "home") {
-      const animate = screenKey(st) !== lastKey && !reduceMotion();
+      const animate = (forceEnter || screenKey(st) !== lastKey) && !reduceMotion();
       drawThreads(animate);
       // Шрифты и раскладка могут сдвинуть булавки — перерисуем нити без анимации
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (view === "home") drawThreads(animate); });
@@ -665,8 +698,9 @@
 
     const key = screenKey(st);
     const scr = $("#screen .screen");
-    if (key !== lastKey) {
+    if (key !== lastKey || forceEnter) {
       lastKey = key;
+      forceEnter = false;
       if (scr) scr.classList.add("is-entering");
       setupReveal();
       const h = $("#screen-title");
@@ -843,7 +877,7 @@
       engine.start();
       briefing = true;
       view = "case";
-      lastKey = null;
+      forceEnter = true;
     });
   }
 

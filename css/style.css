@@ -1468,3 +1468,17 @@ body::before, body::after { content: none; }
   select, input, textarea, .op-speed select, #op-speed { font-size: 16px; }
   .hint-title, .tv, .tg { font-size: 0.75rem; }
 }
+
+
+/* ═════════ Переход между экранами ═════════ */
+@keyframes screenOut { to { opacity: 0; transform: translateY(-14px); filter: blur(2px); } }
+@keyframes screenIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+#screen .screen.is-leaving { animation: screenOut 0.2s cubic-bezier(.4,0,1,1) forwards; pointer-events: none; }
+#screen .screen.is-entering { animation: screenIn 0.42s cubic-bezier(.2,.7,.2,1) both; }
+/* Доска на главной занимает всю ширину — въезжает без сдвига, только проявляется */
+#screen .screen.board.is-entering { animation-name: boardIn; }
+@keyframes boardIn { from { opacity: 0; } to { opacity: 1; } }
+body.is-switching { cursor: progress; }
+@media (prefers-reduced-motion: reduce) {
+  #screen .screen.is-leaving, #screen .screen.is-entering { animation: none; }
+}
