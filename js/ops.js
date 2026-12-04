@@ -40,25 +40,28 @@ const OpsUI = (function () {
 
   function droneSVG() {
     return '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<g stroke="#E9E4D8" stroke-width="2.2" stroke-linecap="round"><line x1="10" y1="10" x2="30" y2="30"/><line x1="30" y1="10" x2="10" y2="30"/></g>' +
-      '<g class="rotors" fill="rgba(233,228,216,0.1)" stroke="#E9E4D8" stroke-width="1.5">' +
-      '<circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></g>' +
-      '<circle cx="20" cy="20" r="8" fill="#141518" stroke="#E9E4D8" stroke-width="2.2"/>' +
-      '<circle cx="20" cy="20" r="3.4" fill="#E53030"/></svg>';
+      '<g stroke="#0C0A09" stroke-width="4" stroke-linecap="round"><line x1="10" y1="10" x2="30" y2="30"/><line x1="30" y1="10" x2="10" y2="30"/></g>' +
+      '<g stroke="#6E665C" stroke-width="1" stroke-linecap="round"><line x1="10" y1="10" x2="30" y2="30"/><line x1="30" y1="10" x2="10" y2="30"/></g>' +
+      '<g class="rotors" fill="rgba(230,220,203,0.14)" stroke="rgba(230,220,203,0.55)" stroke-width="1">' +
+      '<circle cx="9" cy="9" r="6.5"/><circle cx="31" cy="9" r="6.5"/><circle cx="9" cy="31" r="6.5"/><circle cx="31" cy="31" r="6.5"/></g>' +
+      '<g fill="#0C0A09"><circle cx="9" cy="9" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="9" cy="31" r="2"/><circle cx="31" cy="31" r="2"/></g>' +
+      '<rect x="12" y="13" width="16" height="14" rx="5" fill="#2A2521" stroke="#0C0A09" stroke-width="1.5"/>' +
+      '<path d="M14 15 H26" stroke="#6E665C" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<circle cx="20" cy="21" r="3" fill="#E53030"/><circle cx="19.2" cy="20.2" r="0.9" fill="#F5C9C9"/></svg>';
   }
 
   function tileContent(c) {
     switch (c.type) {
-      case "clue": return c.done ? '<span class="tg ok">✓</span>' : '<span class="te">🔍</span>';
-      case "terminal": return '<span class="te">📟</span><b class="tv">' + (c.shown ? c.value : "?") + "</b>";
-      case "vault": return '<span class="te">' + (c.open ? "🔓" : "🔒") + "</span>" + (c.wrong ? '<b class="tv bad">✗</b>' : "");
-      case "bell": return '<span class="te">🔔</span>' + (c.rung ? '<b class="tv">×' + c.rung + "</b>" : "");
+      case "clue": return c.done ? '<span class="tg ok">✓</span>' : '<span class="te">' + Art.icon("clue") + "</span>";
+      case "terminal": return '<span class="te">' + Art.icon("terminal") + '</span><b class="tv">' + (c.shown ? c.value : "?") + "</b>";
+      case "vault": return '<span class="te">' + Art.icon(c.open ? "open" : "vault") + "</span>" + (c.wrong ? '<b class="tv bad">✗</b>' : "");
+      case "bell": return '<span class="te">' + Art.icon("loops") + "</span>" + (c.rung ? '<b class="tv">×' + c.rung + "</b>" : "");
       case "gate":
         return c.state === "ok" ? '<span class="tg">OK</span>' :
           c.state === "broken" ? '<span class="tg bad">⚠</span>' :
           c.state === "fixed" ? '<span class="tg ok">✓</span>' : '<span class="tg bad">✗</span>';
-      case "box": return '<span class="te">📦</span><b class="tv">' + c.value + "</b>";
-      case "robot": return '<span class="te">🤖</span>' + (c.fixed ? '<b class="tv ok">✓</b>' : "");
+      case "box": return '<span class="te">' + Art.icon("box") + '</span><b class="tv">' + c.value + "</b>";
+      case "robot": return '<span class="te">' + Art.icon("robot") + "</span>" + (c.fixed ? '<b class="tv ok">✓</b>' : "");
     }
     return "";
   }
@@ -174,9 +177,9 @@ const OpsUI = (function () {
       const next = op.hintLevel + 1;
       const locked = next === max && op.failed < 1;
       html += locked
-        ? '<p class="micro hint-lock">🔒 Подсказка ' + next + " из " + max + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() +
+        ? '<p class="micro hint-lock">' + Art.icon("lock") + " Подсказка " + next + " из " + max + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() +
           " — откроется после первого запуска. Сначала попробуй сам.</p>"
-        : '<button type="button" class="btn btn-ghost btn-sm" data-action="op-hint" id="op-hint">💡 ' +
+        : '<button type="button" class="btn btn-ghost btn-sm" data-action="op-hint" id="op-hint">' + Art.icon("hint") + " " +
           (op.hintLevel ? "Ещё подсказка" : "Подсказка") + " " + next + " из " + max + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() + "</button>";
       if (!op.hintLevel) html += '<p class="micro">Чем глубже подсказка, тем меньше тема засчитывается в освоение.</p>';
     }

@@ -140,7 +140,7 @@
   function caseFile(o) {
     return '<article class="case-file' + (o.topic ? " has-place" : "") + '">' +
       (o.topic ? '<div class="cf-art">' + Art.place(o.topic) + "</div>" : "") +
-      '<p class="cf-meta"><span class="cf-icon" aria-hidden="true">' + o.icon + "</span>" +
+      '<p class="cf-meta"><span class="cf-icon" aria-hidden="true">' + Art.icon(o.topic) + "</span>" +
       '<span class="cf-place">' + esc(o.place) + "</span>" +
       (o.suspect ? '<span class="cf-suspect">подозреваемый: <b>' + esc(o.suspect) + "</b>" + (o.role ? ", " + esc(o.role) : "") + "</span>" : "") +
       (o.note ? '<span class="scene-note">' + esc(o.note) + "</span>" : "") + "</p>" +
@@ -159,7 +159,7 @@
       '<div class="card-head"><h2 class="card-title">Доска подозреваемых</h2>' +
       '<span class="card-kicker">ПРОВЕРЕНО ' + fixed + " / 5</span></div>" +
       '<ul class="city-list">' + city.map((c) =>
-        '<li class="city-item c-' + c.status + '"><span class="c-icon" aria-hidden="true">' + c.icon + "</span>" +
+        '<li class="city-item c-' + c.status + '"><span class="c-icon" aria-hidden="true">' + Art.icon(c.topic) + "</span>" +
         '<span class="c-body"><span class="c-place">' + esc(c.suspect) + '</span><span class="c-role">' + esc(c.role) + " · " + esc(c.place) +
         '</span><span class="c-state">' + (c.status === "broken" ? falseStamp(true) : label[c.status]) +
         '</span><span class="c-text">' + esc(c.text) + "</span></span></li>").join("") +
@@ -384,12 +384,12 @@
       "</article>" +
       '<div class="options" role="group" aria-label="Варианты ответа">' + options + "</div>" +
       (fb ? verdictHTML(fb, q, st) : (q.hint
-        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">💡</span><p><b>Подсказка.</b> ' + esc(q.hint) + "</p></div>"
+        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">' + Art.icon("hint") + '</span><p><b>Подсказка.</b> ' + esc(q.hint) + "</p></div>"
         : "") +
       '<div class="actions">' +
       '<button type="button" class="btn btn-primary" data-action="confirm" data-focus="confirm"' + (st.selected === null ? " disabled" : "") +
       ">Зафиксировать ответ</button>" +
-      (q.hint ? "" : '<button type="button" class="btn btn-ghost" data-action="hint" data-focus="hint">💡 Подсказка</button>') +
+      (q.hint ? "" : '<button type="button" class="btn btn-ghost" data-action="hint" data-focus="hint">' + Art.icon("hint") + ' Подсказка</button>') +
       "</div>" +
       '<p class="micro">Ответ проверится сразу<span class="kbd-only"> · клавиши 1–' + q.options.length + ", Enter</span></p>") +
       "</section>"
@@ -402,7 +402,7 @@
     const first = r.ops.filter((o) => o.firstTry).length;
     return '<h3 class="sub">Выезды на место · программы для дрона</h3><ul class="op-sum">' + r.ops.map((o) => {
       const l = Levels.byId(o.id);
-      return '<li class="' + (o.firstTry ? "ok" : o.skipped ? "skip" : "warn") + '"><span>' + (l ? l.icon + " " + esc(l.title) : esc(o.id)) + "</span><span>" +
+      return '<li class="' + (o.firstTry ? "ok" : o.skipped ? "skip" : "warn") + '"><span>' + (l ? Art.icon(l.topic) + " " + esc(l.title) : esc(o.id)) + "</span><span>" +
         (o.skipped ? "пропущено" : o.firstTry ? "с первого запуска" : o.revealed ? "по эталону" : "запусков: " + o.runs) + "</span></li>";
     }).join("") + '</ul><p class="micro">С первого запуска: ' + first + " из " + r.ops.length + ". Это учитывается в освоении темы.</p>";
   }
@@ -536,8 +536,8 @@
         : "") +
       '<section class="card"><h2 class="card-title">Правило</h2><p>' + esc(a.explanation) + "</p>" +
       (openedHints[key]
-        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">💡</span><p><b>Подсказка.</b> ' + esc(a.hint) + "</p></div>"
-        : '<button type="button" class="btn btn-ghost btn-sm" data-action="autopsy-hint" data-focus="autopsy-hint">💡 Показать подсказку</button>') +
+        ? '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">' + Art.icon("hint") + '</span><p><b>Подсказка.</b> ' + esc(a.hint) + "</p></div>"
+        : '<button type="button" class="btn btn-ghost btn-sm" data-action="autopsy-hint" data-focus="autopsy-hint">' + Art.icon("hint") + ' Показать подсказку</button>') +
       "</section>" +
       "</div></div>" +
       '<p class="micro">Эта задача вернётся в повторном расследовании.</p>' +
