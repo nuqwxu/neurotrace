@@ -6,7 +6,7 @@
   "use strict";
 
   // Короткий SHA коммита сборки — показывается в подвале.
-  const VERSION = "c721a38";
+  const VERSION = "b6c1ca4";
 
   // Перевод: L("русская фраза", { подстановки }); названия тем и мест — на текущем языке
   const locOf = (id) => I18N.localize("locations", id, LOCATIONS[id]);
