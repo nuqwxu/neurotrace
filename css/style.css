@@ -1076,8 +1076,9 @@ html, body { overflow-x: clip; }
   70% { opacity: 1; transform: translateY(3px) rotate(calc(var(--r, 0deg) - 1deg)); }
   100% { opacity: 1; transform: rotate(var(--r, 0deg)); }
 }
-.is-entering .b-item { animation: pinIn 0.7s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 0.09s); }
-.is-entering .b-item:hover { animation: none; }
+/* backwards: после появления анимация не держит transform, поэтому наведение работает
+   через transition и не перезапускает появление */
+.is-entering .b-item { animation: pinIn 0.7s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 0.09s); }
 
 .pin {
   position: absolute; top: -7px; left: 50%; z-index: 4;
