@@ -1890,7 +1890,8 @@ html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
 
 /* Доска на главной: листы-карточки мягче, бумага и фото — как были */
 .b-map, .b-growth, .b-mechs, .b-sus, .b-explain { border-radius: 12px; }
-.folder { border-radius: 4px 12px 12px 12px; }
+.folder { border-radius: 22px; }
+.folder-tab { border-radius: 12px 12px 0 0; }
 .b-map .map-card { border-radius: 12px; }
 .sus-one { border-radius: 3px; }
 
