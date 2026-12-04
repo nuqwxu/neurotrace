@@ -2058,3 +2058,10 @@ html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
 .option:hover { transform: none; }
 .btn:active:not(:disabled) { transform: none; }
 .b-scroll { animation: none; }
+
+/* Подозреваемые на доске: чёрно-белые снимки, но красная деталь (брошь, шарф, бабочка…) остаётся акцентом */
+.sus-one .portrait { filter: contrast(1.2) brightness(0.92); }
+
+/* Главная папка — темнее остальных листов */
+.b-hero.folder { background-color: #161210; }
+.b-hero .folder-tab { background: #161210; }
