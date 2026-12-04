@@ -102,6 +102,9 @@ const Story = (function () {
     }
     if (state.phase === "question" && state.round && state.question) {
       const loc = bank.LOCATIONS[state.question.topic];
+      if (state.mode === "express" && state.round.type === "reinvestigation" && state.round.index === 0) {
+        return L("Повторяем только то, где в этом раунде был ложный след. Остальное уже проверено.");
+      }
       if (state.round.type === "reinvestigation" && state.round.index === 0) {
         return L("Возвращаемся туда, где остались ложные следы. Там же нашлись и новые улики — проверим, что убийца больше нас не запутает.");
       }

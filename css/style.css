@@ -2076,3 +2076,8 @@ html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
   .logo { font-size: 1.2rem; letter-spacing: -0.02em; gap: 8px; }
   .logo .logo-mark { width: 32px; height: 32px; }
 }
+
+/* Экспресс-дело */
+.btn-express .btn-note { font: 600 0.72rem var(--mono); letter-spacing: 0.06em; color: var(--muted); margin-left: 6px; }
+.verdict-rule b, .verdict-why b { color: var(--text); font-weight: 700; }
+.express-closed .lead { margin: 0 0 18px; color: var(--muted); }

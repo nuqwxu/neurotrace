@@ -159,6 +159,8 @@ const MISCONCEPTIONS = {
 const CASE_ORDER = ["v1", "l1", "c1", "v2", "l2", "c2", "a1", "a2", "f1"];
 // Выезды дрона в деле: всего шагов (улики + выезды) — не больше 10.
 const CASE_OPS = ["op_loops"];
+// «Экспресс-дело»: только три задачи из первого задания, в исходном порядке
+const EXPRESS_ORDER = ["v1", "l1", "c1"];
 
 const QUESTIONS = [
   // ───────── Переменные ─────────
@@ -552,5 +554,5 @@ const QUESTIONS = [
 ];
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER, CASE_OPS };
+  module.exports = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER, CASE_OPS, EXPRESS_ORDER };
 }

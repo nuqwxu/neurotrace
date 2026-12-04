@@ -829,3 +829,35 @@ I18N.add("en", {
  "Пауза": "Pause",
  "Продолжить": "Resume"
 });
+
+/* Экспресс-дело */
+I18N.add("en", {
+ "Экспресс-дело": "Express case",
+ "экспресс-дело": "express case",
+ "3 вопроса": "3 questions",
+ "Повтор № {n}": "Retry #{n}",
+ "Верно!": "Correct!",
+ "Неверно. Верный ответ: {a}": "Wrong. Correct answer: {a}",
+ "Пояснение.": "Explanation.",
+ "Диагноз NEUROTRACE.": "NEUROTRACE diagnosis.",
+ "Этот вопрос вернётся в повторе — в нём будут только ошибки этого раунда.": "This question will come back in the retry — it contains only this round’s mistakes.",
+ "Следующий вопрос →": "Next question →",
+ "К итогам раунда →": "To round results →",
+ "Итог раунда: {n} из {m}": "Round result: {n} of {m}",
+ "Без ошибок": "No mistakes",
+ "В повтор пойдут только вопросы с ошибкой из этого раунда. Верные не повторяются.": "Only the questions you got wrong in this round go to the retry. Correct ones are not repeated.",
+ "<h3 class=\"sub\">На повтор</h3><ul class=\"mis-list\">": "<h3 class=\"sub\">To retry</h3><ul class=\"mis-list\">",
+ "<section class=\"card\"><div class=\"card-head\"><h2 class=\"card-title\">История попыток</h2><span class=\"card-kicker\">EXPRESS</span></div>": "<section class=\"card\"><div class=\"card-head\"><h2 class=\"card-title\">Attempt history</h2><span class=\"card-kicker\">EXPRESS</span></div>",
+ "<section class=\"card\"><div class=\"card-head\"><h2 class=\"card-title\">История попыток</h2><span class=\"card-kicker\">MASTERY TRACKER</span></div>": "<section class=\"card\"><div class=\"card-head\"><h2 class=\"card-title\">Attempt history</h2><span class=\"card-kicker\">MASTERY TRACKER</span></div>",
+ "Повторить ошибки ({n})": "Retry mistakes ({n})",
+ "Закрыть экспресс-дело": "Close express case",
+ "Экспресс-дело закрыто": "Express case closed",
+ "Все 3 вопроса — верно с первой попытки.": "All 3 questions — correct on the first try.",
+ "С первой попытки: {n} из {m}. Ошибки исправлены за {r}.": "First try: {n} of {m}. Mistakes fixed in {r}.",
+ "повтор": "retry",
+ "повтора": "retries",
+ "повторов": "retries",
+ "Открыть полное дело": "Open the full case",
+ "Текущее дело не завершено. Открыть экспресс-дело? Уже данные ответы останутся в нейропрофиле.": "The current case isn’t finished. Open an express case? Answers already given stay in your neural profile.",
+ "Повторяем только то, где в этом раунде был ложный след. Остальное уже проверено.": "We only revisit where this round left a false trail. Everything else is already checked."
+});

@@ -11,6 +11,9 @@
  *   proceed() в фазе operation    дальше — только после успешного запуска
  *
  *   start()        открыть новое дело: раунд «Сбор улик» (2 задачи на тему)
+ *   start({ express: true })  «Экспресс-дело»: только 3 задачи из первого задания
+ *                  (EXPRESS_ORDER), без выездов и без разбора; повтор — ТОЛЬКО ошибки
+ *                  этого раунда, без новых заданий; дело закрыто, когда раунд без ошибок
  *   select(i)      выбрать вариант (меняет выбор, считает смены)
  *   useHint()      открыть подсказку к текущей задаче
  *   confirm()      зафиксировать ответ и перейти к следующей задаче / к анализу
@@ -36,6 +39,7 @@ function createEngine(bank, opts) {
   const now = opts.now || (() => Date.now());
   const PER_TOPIC = opts.perTopic || 2;
   const ORDER = opts.order || (opts.perTopic ? null : bank.CASE_ORDER) || null;
+  const EXPRESS = bank.EXPRESS_ORDER || ["v1", "l1", "c1"];
   const MAX_HINT = 3;               // уровни подсказок в операции
   const OPS = opts.ops || [];       // [{ id, topic }] — операции с кодом, по одной на тему
   const opById = {};
@@ -46,8 +50,9 @@ function createEngine(bank, opts) {
   const topicName = {};
   TOPICS.forEach((t) => { topicName[t.id] = t.name; });
 
-  const roundLabel = (type, number) =>
-    type === "evidence" ? L("Сбор улик") : L("Повторное расследование № {n}", { n: number });
+  const roundLabel = (type, number, mode) => mode === "express"
+    ? (type === "evidence" ? L("Экспресс-дело") : L("Повтор № {n}", { n: number }))
+    : (type === "evidence" ? L("Сбор улик") : L("Повторное расследование № {n}", { n: number }));
 
   let s = blank();
 
@@ -55,6 +60,7 @@ function createEngine(bank, opts) {
     return {
       v: 2,
       phase: "idle",
+      mode: "full",     // full — полное дело; express — «Экспресс-дело» из 3 задач
       caseNumber: 0,
       round: null,      // { type, number, queue:[id], fresh:[id], index }
       selected: null,
@@ -100,10 +106,15 @@ function createEngine(bank, opts) {
     resetAnswer();
   }
 
-  function start() {
+  function start(o) {
     const caseNumber = s.caseNumber + 1;
     s = blank();
     s.caseNumber = caseNumber;
+    if (o && o.express) {
+      s.mode = "express";
+      startRound("evidence", 0, EXPRESS.filter((id) => byId[id]), []);
+      return;
+    }
     // Порядок задаёт база (CASE_ORDER); без него — по PER_TOPIC задач на тему.
     // Операция темы встаёт сразу после последней задачи этой темы.
     const ids = ORDER || [].concat(...TOPICS.map((t) => topicQuestions(t.id).slice(0, PER_TOPIC).map((q) => q.id)));
@@ -235,7 +246,7 @@ function createEngine(bank, opts) {
     s.rounds.push({
       type: s.round.type,
       number: s.round.number,
-      label: roundLabel(s.round.type, s.round.number),
+      label: roundLabel(s.round.type, s.round.number, s.mode),
       correct: quiz.length - wrong.length,
       total: quiz.length,
       wrong,
@@ -250,6 +261,8 @@ function createEngine(bank, opts) {
   function planNext() {
     const r = lastRound();
     if (!r || r.wrong.length === 0) return null;
+    // Экспресс: повтор — только ошибки этого раунда, без новых заданий
+    if (s.mode === "express") return { number: r.number + 1, queue: r.wrong.slice(), fresh: [] };
     const queue = [];
     const fresh = [];
     const topicsDone = [];
@@ -280,7 +293,11 @@ function createEngine(bank, opts) {
     }
     if (s.phase === "analysis") {
       const r = lastRound();
-      if (r.wrong.length > 0) {
+      if (r.wrong.length > 0 && s.mode === "express") {
+        // Пояснение и диагноз уже показаны сразу после ответа — сразу повтор ошибок
+        const plan = planNext();
+        startRound("reinvestigation", plan.number, plan.queue, plan.fresh);
+      } else if (r.wrong.length > 0) {
         s.phase = "autopsy";
         s.autopsyIndex = 0;
       } else {
@@ -359,12 +376,13 @@ function createEngine(bank, opts) {
     const plan = s.phase === "analysis" || s.phase === "autopsy" ? planNext() : null;
     return {
       phase: s.phase,
+      mode: s.mode || "full",
       caseNumber: s.caseNumber,
       round: s.round
         ? {
             type: s.round.type,
             number: s.round.number,
-            label: roundLabel(s.round.type, s.round.number),
+            label: roundLabel(s.round.type, s.round.number, s.mode),
             index: s.round.index,
             total: s.round.queue.length,
             // Улики (вопросы) и выезды (программы для дрона) нумеруются отдельно

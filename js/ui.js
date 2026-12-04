@@ -12,7 +12,7 @@
   const locOf = (id) => I18N.localize("locations", id, LOCATIONS[id]);
   const topicName = (id) => I18N.localize("topics", id, TOPICS.find((x) => x.id === id)).name;
 
-  const BANK = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER };
+  const BANK = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER, EXPRESS_ORDER };
   const stored = Store.load();
   const OPS = Levels.LIST.filter((l) => CASE_OPS.indexOf(l.id) !== -1).map((l) => ({ id: l.id, topic: l.topic }));
   const engine = createEngine(BANK, { saved: stored.session, ops: OPS });
@@ -111,7 +111,7 @@
     if (st.phase === "question" || st.phase === "operation") {
       const r = st.round;
       const step = st.phase === "operation" ? L("выезд дрона") : L("улика {n} из {m}", { n: r.qIndex + 1, m: r.qTotal });
-      return { text: (r.type === "evidence" ? L("сбор улик") : L("повтор № {n}", { n: r.number })) + " · " + step, pct: Math.round((r.index / r.total) * 100) };
+      return { text: (r.type === "evidence" ? (st.mode === "express" ? L("экспресс-дело") : L("сбор улик")) : L("повтор № {n}", { n: r.number })) + " · " + step, pct: Math.round((r.index / r.total) * 100) };
     }
     if (st.phase === "analysis") return { text: L("анализ результатов"), pct: 100 };
     if (st.phase === "autopsy") return { text: L("разбор ошибок · {n} из {m}", { n: st.autopsy.index + 1, m: st.autopsy.total }), pct: Math.round((st.autopsy.index / st.autopsy.total) * 100) };
@@ -122,9 +122,15 @@
     const p = caseProgress(st);
     return '<button type="button" class="btn btn-primary btn-resume" data-action="resume" data-focus="' + focus + '">' +
       L('<span class="rs-main">Возобновить расследование</span>') +
-      '<span class="rs-sub">' + L("Дело № {n}", { n: profile.casesOpened }) + (p.text ? " · " + esc(p.text) : "") + "</span>" +
+      '<span class="rs-sub">' + (st.mode === "express" ? L("Экспресс-дело") : L("Дело № {n}", { n: profile.casesOpened })) + (p.text ? " · " + esc(p.text) : "") + "</span>" +
       '<span class="rs-bar" aria-hidden="true"><i style="width:' + p.pct + '%"></i></span>' +
       "</button>";
+  }
+
+  // «Экспресс-дело»: 3 вопроса из первого задания, повтор — только ошибки раунда
+  function expressButton(focus) {
+    return '<button type="button" class="btn btn-ghost btn-express" data-action="express" data-focus="' + (focus || "express") + '">' +
+      L("Экспресс-дело") + ' <span class="btn-note">' + L("3 вопроса") + "</span></button>";
   }
 
   function topicMastery() {
@@ -229,8 +235,8 @@
     ];
     const caseNo = Math.max(1, profile.casesOpened + (active ? 0 : 1));
     const mainCta = active
-      ? resumeButton(st, "resume") + '<button type="button" class="btn btn-ghost" data-action="new-case" data-focus="new-case">' + L("Новое дело") + "</button>"
-      : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">' + L("Открыть дело") + "</button>";
+      ? resumeButton(st, "resume") + '<button type="button" class="btn btn-ghost" data-action="new-case" data-focus="new-case">' + L("Новое дело") + "</button>" + expressButton()
+      : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">' + L("Открыть дело") + "</button>" + expressButton();
     return (
       '<section class="screen home board">' +
       '<svg class="threads" aria-hidden="true"></svg>' +
@@ -429,6 +435,7 @@
 
   function verdictHTML(fb, q, st) {
     const ph = engine.getState().phase;
+    if (st.mode === "express") return expressVerdictHTML(fb, q, ph);
     const next = ph === "operation" ? L("На выезд с дроном →") : ph === "question" ? L("Следующая улика →") : L("К анализу раунда →");
     return (
       '<section class="verdict ' + (fb.correct ? "is-right" : "is-wrong") + '" role="status" aria-live="polite">' +
@@ -445,6 +452,86 @@
         : "") +
       "</div>" +
       "</section>"
+    );
+  }
+
+  // Экспресс: «Верно!»/«Неверно» + пояснение из задания + диагноз NEUROTRACE для неверного варианта
+  function expressVerdictHTML(fb, q, ph) {
+    const next = ph === "question" ? L("Следующий вопрос →") : L("К итогам раунда →");
+    return (
+      '<section class="verdict ' + (fb.correct ? "is-right" : "is-wrong") + '" role="status" aria-live="polite">' +
+      (fb.correct
+        ? '<div class="verdict-head"><span class="ok-seal" aria-hidden="true">✓</span><h2 class="verdict-title">' + L("Верно!") + "</h2></div>"
+        : '<div class="verdict-head">' + falseStamp(false) + '<h2 class="verdict-title">' + L("Неверно. Верный ответ: {a}", { a: esc(q.options[fb.correctOption]) }) + "</h2></div>") +
+      '<p class="verdict-rule"><b>' + L("Пояснение.") + "</b> " + esc(fb.explanation) + "</p>" +
+      (!fb.correct && fb.diagnosis ? '<p class="verdict-why"><b>' + L("Диагноз NEUROTRACE.") + "</b> " + esc(fb.diagnosis) + "</p>" : "") +
+      (fb.correct ? "" : '<p class="micro">' + L("Этот вопрос вернётся в повторе — в нём будут только ошибки этого раунда.") + "</p>") +
+      '<div id="viz-area"></div>' +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="fb-next" data-focus="fb-next">' + next + "</button>" +
+      (typeof Viz !== "undefined" && Viz.build(q.code)
+        ? L('<button type="button" class="btn btn-ghost" data-action="viz" data-focus="viz" aria-controls="viz-area">▶ Покажи наглядно</button>')
+        : "") +
+      "</div></section>"
+    );
+  }
+
+  // Журнал раундов: «Экспресс-дело 2/3», «Повтор № 1 0/1»…
+  function journalHTML(rounds) {
+    return '<ol class="journal">' + rounds.map((r) =>
+      '<li class="' + (r.wrong.length ? "j-bad" : "j-ok") + '"><span class="j-label">' + esc(r.label) +
+      '</span><span class="j-score">' + r.correct + "/" + r.total + "</span></li>").join("") + "</ol>";
+  }
+
+  // Итог раунда экспресс-дела: счёт, журнал, повтор только ошибок
+  function expressResultView(st) {
+    const r = st.lastRound;
+    const errors = r.wrong.length;
+    const wrongQ = r.wrong.map((id) => st.attempts.filter((a) => a.qid === id && a.round === r.number).pop()).filter(Boolean);
+    return (
+      '<section class="screen analysis express-result">' +
+      stageTag(2, r.label) +
+      heading(L("Итог раунда: {n} из {m}", { n: r.correct, m: r.total })) +
+      '<div class="grid-2">' +
+      L('<section class="card score-card" aria-label="Результат раунда">') +
+      '<div class="score-row">' + scoreRing(r.correct, r.total) +
+      '<div><p class="score-big">' + (errors ? errors + " " + plural(errors, L("ошибка"), L("ошибки"), L("ошибок")) : L("Без ошибок")) + "</p>" +
+      '<p class="muted">' + (errors
+        ? L("В повтор пойдут только вопросы с ошибкой из этого раунда. Верные не повторяются.")
+        : L("Все ответы совпали с проверенной базой.")) + "</p></div></div>" +
+      (errors ? L('<h3 class="sub">На повтор</h3><ul class="mis-list">') + wrongQ.map((a) => {
+        const q = BANK.QUESTIONS.find((x) => x.id === a.qid);
+        return '<li><span class="bad">✗</span> ' + esc(q.text) + "</li>";
+      }).join("") + "</ul>" : "") +
+      "</section>" +
+      L('<section class="card"><div class="card-head"><h2 class="card-title">История попыток</h2><span class="card-kicker">EXPRESS</span></div>') +
+      journalHTML(st.rounds) + "</section>" +
+      "</div>" +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="proceed" data-focus="proceed">' +
+      (errors ? L("Повторить ошибки ({n})", { n: errors }) : L("Закрыть экспресс-дело")) + "</button></div>" +
+      "</section>"
+    );
+  }
+
+  function expressClosedView(st) {
+    const first = st.rounds[0];
+    return (
+      '<section class="screen closed express-closed">' +
+      stageTag(5, L("Экспресс-дело")) +
+      heading(L("Экспресс-дело закрыто"), "closed-title") +
+      '<p class="lead">' + (st.rounds.length === 1
+        ? L("Все 3 вопроса — верно с первой попытки.")
+        : L("С первой попытки: {n} из {m}. Ошибки исправлены за {r}.", {
+            n: first.correct, m: first.total,
+            r: (st.rounds.length - 1) + " " + plural(st.rounds.length - 1, L("повтор"), L("повтора"), L("повторов")) })) + "</p>" +
+      '<div class="grid-2">' +
+      L('<section class="card"><div class="card-head"><h2 class="card-title">История попыток</h2><span class="card-kicker">MASTERY TRACKER</span></div>') +
+      journalHTML(st.rounds) + "</section>" +
+      mapCard(L("Карта знаний")) +
+      "</div>" +
+      '<div class="actions">' +
+      '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">' + L("Открыть полное дело") + "</button>" +
+      expressButton("express-again") +
+      "</div></section>"
     );
   }
 
@@ -525,6 +612,7 @@
   function analysisView(st) {
     const r = st.lastRound;
     const key = st.caseNumber + ":" + r.number;
+    if (st.mode === "express" && scanned[key]) return expressResultView(st);
     if (!scanned[key]) {
       const steps = [
         L("Сопоставляю ответы с проверенной базой"),
@@ -665,6 +753,7 @@
   }
 
   function closedView(st) {
+    if (st.mode === "express") return expressClosedView(st);
     const stats = Analyzer.misconceptionStats(st.attempts, BANK);
     const fixed = st.rounds.reduce((n, r) => n + r.wrong.length, 0);
     const journal = st.rounds.map((r) =>
@@ -759,9 +848,11 @@
     if (view !== "case") { el.hidden = true; return; }
     el.hidden = false;
     const cur = stageIndex(st);
-    el.innerHTML = STAGES.map((s, i) =>
+    // Экспресс-дело: без вступления и разбора ошибок — 4 этапа
+    const shown = STAGES.map((s, i) => i).filter((i) => st.mode !== "express" || (i !== 0 && i !== 3));
+    el.innerHTML = shown.map((i, n) =>
       '<li class="' + (i < cur ? "done" : i === cur ? "now" : "") + '"' + (i === cur ? ' aria-current="step"' : "") + ">" +
-      '<span class="st-n" aria-hidden="true">' + (i < cur ? "✓" : i + 1) + '</span><span class="st-label">' + s[0] + "</span></li>").join("");
+      '<span class="st-n" aria-hidden="true">' + (i < cur ? "✓" : n + 1) + '</span><span class="st-label">' + STAGES[i][0] + "</span></li>").join("");
   }
 
   // Статичные надписи страницы и переключатель языка
@@ -1106,7 +1197,7 @@
         delete profile.opsDrafts[st0.operation.id];
       }
     }
-    if (before !== "closed" && engine.getState().phase === "closed") profile.casesClosed += 1;
+    if (before !== "closed" && engine.getState().phase === "closed" && engine.getState().mode !== "express") profile.casesClosed += 1;
   }
 
   // ───────── Папка с досье: анимация открытия дела ─────────
@@ -1164,6 +1255,18 @@
     dossier(profile.casesOpened + 1, L("открыто"), startNewCase);
   }
 
+  function openExpress() {
+    if (caseActive(engine.getState()) &&
+        !window.confirm(L("Текущее дело не завершено. Открыть экспресс-дело? Уже данные ответы останутся в нейропрофиле."))) return;
+    act(() => {
+      engine.start({ express: true });
+      briefing = false;
+      view = "case";
+      forceEnter = true;
+      feedback = null;
+    });
+  }
+
   function startNewCase() {
     act(() => {
       profile.casesOpened += 1;
@@ -1215,6 +1318,7 @@
       case "nav-profile": act(() => { view = "profile"; }); break;
       case "resume": dossier(profile.casesOpened, L("в работе"), () => act(() => { view = "case"; })); break;
       case "new-case": openNewCase(); break;
+      case "express": openExpress(); break;
       case "begin": act(() => { briefing = false; }); break;
       case "story-next": scrollToScene(document.querySelector('.scene-block[data-scene="1"]')); break;
       case "story-skip": {

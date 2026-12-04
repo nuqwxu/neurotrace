@@ -51,7 +51,7 @@
     TEST_CASES.forEach((tc) => {
       const li = document.createElement("li");
       try {
-        tc.run(assert, { bank: { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER, CASE_OPS }, createEngine, Analyzer, Story, PyRun, Levels, Viz });
+        tc.run(assert, { bank: { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER, CASE_OPS, EXPRESS_ORDER }, createEngine, Analyzer, Story, PyRun, Levels, Viz });
         passed += 1;
         li.className = "pass";
         li.innerHTML = "<b>✓ Пройден</b> — ";

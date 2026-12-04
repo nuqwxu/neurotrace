@@ -287,6 +287,70 @@ const TEST_CASES = (function () {
       }
     },
     {
+      name: "Экспресс-дело: 3 задачи из первого задания по порядку, без выезда; «5», «3», «Зачёт» → 2 из 3, повтор — только вопрос о сигналах",
+      run(assert, env) {
+        const e = newEngine(env);
+        e.start({ express: true });
+        let st = e.getState();
+        assert.strictEqual(st.mode, "express");
+        assert.strictEqual(st.round.label, "Экспресс-дело");
+        assert.strictEqual(st.round.total, 3, "только 3 шага, без выезда");
+        const answers = { v1: "5", l1: "3", c1: "Зачёт" };
+        const order = [];
+        while (e.getState().phase === "question") {
+          const q = e.getState().question;
+          order.push(q.id);
+          e.select(q.options.indexOf(answers[q.id]));
+          e.confirm();
+        }
+        assert.deepStrictEqual(order, ["v1", "l1", "c1"]);
+        st = e.getState();
+        assert.strictEqual(st.phase, "analysis");
+        assert.strictEqual(st.lastRound.correct, 2);
+        assert.strictEqual(st.lastRound.total, 3);
+        assert.deepStrictEqual(st.nextPlan, { repeat: 1, fresh: 0, total: 1 }, "повтор только ошибок, без новых заданий");
+        e.proceed(); // без разбора — сразу повтор
+        st = e.getState();
+        assert.strictEqual(st.phase, "question");
+        assert.strictEqual(st.round.label, "Повтор № 1");
+        assert.strictEqual(st.round.total, 1);
+        assert.strictEqual(st.question.id, "l1");
+      }
+    },
+    {
+      name: "Экспресс-дело: история раундов как в задании — 2/3, повтор 0/1, повтор 1/1 → закрыто; всё верно → 3/3 и закрыто",
+      run(assert, env) {
+        const e = newEngine(env);
+        e.start({ express: true });
+        playRound(env, e, ["l1"]);
+        e.proceed();
+        playRound(env, e, ["l1"]);            // снова «3» — ошибка остаётся
+        let st = e.getState();
+        assert.strictEqual(st.lastRound.correct, 0);
+        e.proceed();
+        assert.strictEqual(e.getState().question.id, "l1");
+        playRound(env, e, []);                // «4»
+        e.proceed();
+        st = e.getState();
+        assert.strictEqual(st.phase, "closed");
+        assert.deepStrictEqual(st.rounds.map((r) => [r.label, r.correct, r.total]),
+          [["Экспресс-дело", 2, 3], ["Повтор № 1", 0, 1], ["Повтор № 2", 1, 1]]);
+
+        const e2 = newEngine(env);
+        e2.start({ express: true });
+        playRound(env, e2, []);
+        assert.strictEqual(e2.getState().lastRound.correct, 3);
+        e2.proceed();
+        assert.strictEqual(e2.getState().phase, "closed");
+        // Режим сохраняется и после восстановления; следующее обычное дело — снова полное
+        const e3 = env.createEngine(env.bank, { saved: e.exportState() });
+        assert.strictEqual(e3.getState().mode, "express");
+        e3.start();
+        assert.strictEqual(e3.getState().mode, "full");
+        assert.ok(e3.getState().round.total > 3);
+      }
+    },
+    {
       name: "confirm без выбора ничего не делает; ответ засчитывается один раз",
       run(assert, env) {
         const e = newEngine(env);
