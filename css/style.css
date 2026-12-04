@@ -632,6 +632,8 @@ code { font-family: var(--mono); }
 .op-sum li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--card-2); }
 .op-sum li.ok span:last-child { color: var(--success); }
 .op-sum li.warn span:last-child { color: #D9B37A; }
+.op-sum li.skip span:last-child { color: var(--accent); }
+.op-skip { display: grid; gap: 6px; justify-items: start; padding-top: 10px; border-top: 1px solid var(--line); width: 100%; }
 .op-help { display: grid; gap: 8px; justify-items: start; }
 .c-role { display: block; font-size: 0.8rem; color: var(--muted); }
 
@@ -935,7 +937,7 @@ code { font-family: var(--mono); }
   color: var(--success); border: 1px solid var(--success); border-radius: 2px; padding: 2px 8px;
   animation: stampIn 0.45s ease-out 0.25s both;
 }
-.hint-box { animation: fadeUp 0.4s ease both; }
+.hint-box.is-new { animation: fadeUp 0.4s ease both; }
 .reveal-done .hint-box, .reveal-done .op-res { animation: none; }
 
 .is-entering .city-item { animation: fadeUp 0.5s ease both; }

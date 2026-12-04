@@ -302,8 +302,8 @@
     const first = r.ops.filter((o) => o.firstTry).length;
     return '<h3 class="sub">Выезды на место · программы для дрона</h3><ul class="op-sum">' + r.ops.map((o) => {
       const l = Levels.byId(o.id);
-      return '<li class="' + (o.firstTry ? "ok" : "warn") + '"><span>' + (l ? l.icon + " " + esc(l.title) : esc(o.id)) + "</span><span>" +
-        (o.firstTry ? "с первого запуска" : o.revealed ? "по эталону" : "запусков: " + o.runs) + "</span></li>";
+      return '<li class="' + (o.firstTry ? "ok" : o.skipped ? "skip" : "warn") + '"><span>' + (l ? l.icon + " " + esc(l.title) : esc(o.id)) + "</span><span>" +
+        (o.skipped ? "пропущено" : o.firstTry ? "с первого запуска" : o.revealed ? "по эталону" : "запусков: " + o.runs) + "</span></li>";
     }).join("") + '</ul><p class="micro">С первого запуска: ' + first + " из " + r.ops.length + ". Это учитывается в освоении темы.</p>";
   }
 
@@ -751,7 +751,8 @@
   function proceed() {
     const st0 = engine.getState();
     const before = st0.phase;
-    engine.proceed();
+    if (before === "operation" && !st0.operation.solved) engine.opSkip();
+    else engine.proceed();
     if (before === "operation") {
       const after = engine.getState().attempts;
       if (after.length > st0.attempts.length) {
@@ -867,7 +868,8 @@
     operation: () => engine.getState().operation,
     onRun(ok, misconception) { engine.opRun({ ok, misconception }); persist(); },
     onHint() { engine.useHint(); persist(); },
-    onReveal() { engine.opReveal(); persist(); }
+    onReveal() { engine.opReveal(); persist(); },
+    onSkip() { act(proceed); }
   });
 
   $("#build").textContent = "сборка " + VERSION;

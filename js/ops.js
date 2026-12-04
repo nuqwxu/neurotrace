@@ -4,7 +4,7 @@
  * на поле, каждое действие анимируется. Дальше — только после успешного запуска.
  *
  *   OpsUI.init(ctx)   ctx: { esc, adaBlock, heading, stageTag, announce, misTitle,
- *                            drafts, persist, onRun(ok, misconception), onHint(), onReveal(), operation() }
+ *                            drafts, persist, onRun(ok, misconception), onHint(), onReveal(), onSkip(), operation() }
  *   OpsUI.view(st)    HTML экрана для engine.getState() в фазе operation
  *   OpsUI.mount()     подключить редактор после вставки HTML
  *   OpsUI.unmount()   остановить выполнение при уходе с экрана
@@ -135,25 +135,25 @@ const OpsUI = (function () {
       '<div class="drone" id="op-drone">' + droneSVG() + "</div>" +
       "</div>" +
       (randomLayout[l.id] ? '<p class="micro">Это пример раскладки — при каждом запуске она другая, поэтому программа должна проверять поле, а не запоминать его.</p>' : "") +
-      '<div class="op-meta"><span id="op-actions">Действий: 0</span><span id="op-line">Строка: —</span><span>Запусков: ' + op.runs + "</span></div>" +
+      '<div class="op-meta"><span id="op-actions">Действий: 0</span><span id="op-line">Строка: —</span><span id="op-runs">Запусков: ' + op.runs + "</span></div>" +
       '<div class="console" id="op-console" aria-label="Вывод print"><span class="console-empty">Вывод print появится здесь</span></div>' +
       "</section>" +
       "</div>" +
       '<div id="op-result" class="op-result" aria-live="polite">' +
       (op.solved ? successHTML("Программа сработала — улика получена.", null) : "") + "</div>" +
-      '<p class="micro">Дальше по делу — только после успешного запуска. Решение с первого запуска засчитывается в освоение темы.</p>' +
+      '<p class="micro">Дальше по делу — после успешного запуска (или пропуска, когда открыты все подсказки). Решение с первого запуска засчитывается в освоение темы.</p>' +
       "</section>"
     );
   }
 
   // Лесенка подсказок: направление → план → заготовка кода (после неудачного запуска)
-  function hintHTML(op) {
+  function hintHTML(op, fresh) {
     const l = level();
     const max = op.maxHint || l.hints.length;
     let html = "";
     for (let i = 0; i < op.hintLevel && i < l.hints.length; i++) {
       const isCode = i === l.hints.length - 1;
-      html += '<div class="hint-box hint-l' + (i + 1) + '" role="note">' +
+      html += '<div class="hint-box hint-l' + (i + 1) + (fresh && i === op.hintLevel - 1 ? " is-new" : "") + '" role="note">' +
         '<span class="hint-n" aria-hidden="true">' + (i + 1) + "</span><div>" +
         '<span class="hint-title">Подсказка ' + (i + 1) + " из " + max + " · " + Levels.HINT_TITLES[i] + "</span>" +
         (isCode
@@ -173,6 +173,11 @@ const OpsUI = (function () {
           (op.hintLevel ? "Ещё подсказка" : "Подсказка") + " " + next + " из " + max + " · " + Levels.HINT_TITLES[next - 1].toLowerCase() + "</button>";
       if (!op.hintLevel) html += '<p class="micro">Чем глубже подсказка, тем меньше тема засчитывается в освоение.</p>';
     }
+    if (!op.solved && op.hintLevel >= max) {
+      html += '<div class="op-skip"><p class="micro">Все подсказки открыты. Если не выходит — задание можно пропустить: ' +
+        "дело продолжится, но тема не засчитается как закреплённая.</p>" +
+        '<button type="button" class="btn btn-ghost btn-sm" data-action="op-skip" id="op-skip">Пропустить задание →</button></div>';
+    }
     if (!op.solved && !op.revealed && op.failed >= REVEAL_AFTER) {
       html += '<p class="micro">Не получается уже ' + op.failed + " раза — можно открыть эталонное решение. Запустить его всё равно нужно самому.</p>" +
         '<button type="button" class="btn btn-ghost btn-sm" data-action="op-reveal" id="op-reveal">Показать эталонное решение</button>';
@@ -180,9 +185,9 @@ const OpsUI = (function () {
     return '<div class="op-help">' + html + "</div>";
   }
 
-  function refreshHint() {
+  function refreshHint(fresh) {
     const area = $("#op-hint-area");
-    if (area) area.innerHTML = hintHTML(ctx.operation());
+    if (area) area.innerHTML = hintHTML(ctx.operation(), fresh);
   }
 
   function successHTML(message, r) {
@@ -402,6 +407,8 @@ const OpsUI = (function () {
     setRunning(false);
     setStatus(result.ok ? "УЛИКА ПОЛУЧЕНА" : "НУЖНА ДОРАБОТКА");
     ctx.onRun(result.ok, result.diagnosis ? result.diagnosis.misconception : null);
+    const runsEl = $("#op-runs");
+    if (runsEl) runsEl.textContent = "Запусков: " + ctx.operation().runs;
     showResult(result);
     refreshHint();
     if (result.ok) {
@@ -502,12 +509,19 @@ const OpsUI = (function () {
         ctx.onHint();
         const op = ctx.operation();
         if (op.hintLevel === before) return;
-        refreshHint();
+        refreshHint(true);
         ctx.announce("Подсказка " + op.hintLevel + ": " + level().hints[op.hintLevel - 1]);
         const boxes = document.querySelectorAll("#op-hint-area .hint-box");
         if (boxes.length) boxes[boxes.length - 1].scrollIntoView({ block: "nearest" });
         const nextBtn = $("#op-hint");
         if (nextBtn) nextBtn.focus({ preventScroll: true });
+        break;
+      }
+      case "op-skip": {
+        const op = ctx.operation();
+        if (!op || op.solved || running || op.hintLevel < (op.maxHint || 3)) return;
+        if (!window.confirm("Пропустить задание? Расследование продолжится, но тема не засчитается как закреплённая.")) return;
+        ctx.onSkip();
         break;
       }
       case "op-skeleton": {

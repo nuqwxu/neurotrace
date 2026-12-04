@@ -7,6 +7,7 @@
  * программа для дрона, закрепляющая тему (если в opts.ops есть операция для темы).
  *   opRun({ ok, misconception })  записать запуск программы в текущей операции
  *   opReveal()                    показать эталонное решение (как подсказка)
+ *   opSkip()                      пропустить операцию — только после всех трёх подсказок
  *   proceed() в фазе operation    дальше — только после успешного запуска
  *
  *   start()        открыть новое дело: раунд «Сбор улик» (2 задачи на тему)
@@ -81,7 +82,7 @@ function createEngine(bank, opts) {
   function resetAnswer() {
     const id = s.round ? s.round.queue[s.round.index] : null;
     s.op = id && opById[id]
-      ? { runs: 0, failed: 0, misconception: null, solved: false, hintLevel: 0, revealed: false }
+      ? { runs: 0, failed: 0, misconception: null, solved: false, hintLevel: 0, revealed: false, skipped: false }
       : null;
     if (s.round) s.phase = s.op ? "operation" : "question";
     s.selected = null;
@@ -153,11 +154,17 @@ function createEngine(bank, opts) {
     s.op.hintLevel = MAX_HINT;
   }
 
+  function opSkip() {
+    if (s.phase !== "operation" || s.op.solved || s.op.hintLevel < MAX_HINT) return;
+    s.op.skipped = true;
+    finishOperation();
+  }
+
   function finishOperation() {
     const id = s.round.queue[s.round.index];
     const o = s.op;
     // Засчитывается как верно, если программа сработала с первого запуска и без эталона
-    const correct = o.failed === 0 && !o.revealed;
+    const correct = !o.skipped && o.failed === 0 && !o.revealed;
     s.attempts.push({
       qid: id,
       topic: opById[id].topic,
@@ -175,7 +182,8 @@ function createEngine(bank, opts) {
       hintLevel: o.revealed ? MAX_HINT + 1 : o.hintLevel,
       runs: o.runs,
       failedRuns: o.failed,
-      revealed: o.revealed
+      revealed: o.revealed,
+      skipped: !!o.skipped
     });
     advance();
   }
@@ -226,7 +234,7 @@ function createEngine(bank, opts) {
       correct: quiz.length - wrong.length,
       total: quiz.length,
       wrong,
-      ops: ops.map((a) => ({ id: a.qid, topic: a.topic, firstTry: a.correct, runs: a.runs, revealed: a.revealed, hintLevel: a.hintLevel }))
+      ops: ops.map((a) => ({ id: a.qid, topic: a.topic, firstTry: a.correct, runs: a.runs, revealed: a.revealed, hintLevel: a.hintLevel, skipped: !!a.skipped }))
     });
     s.selected = null;
     s.op = null;
@@ -391,7 +399,7 @@ function createEngine(bank, opts) {
 
   if (opts.saved) importState(opts.saved);
 
-  return { start, select, useHint, opRun, opReveal, confirm, proceed, getState, exportState, importState };
+  return { start, select, useHint, opRun, opReveal, opSkip, confirm, proceed, getState, exportState, importState };
 }
 
 if (typeof module !== "undefined" && module.exports) {

@@ -137,7 +137,7 @@ const TEST_CASES = (function () {
       }
     },
     {
-      name: "Подсказки в операции: три уровня по очереди, заготовка — только после неудачного запуска, освоение растёт меньше",
+      name: "Подсказки в операции: три уровня по очереди, заготовка — после неудачного запуска; пропуск — только после всех трёх",
       run(assert, env) {
         env.Levels.LIST.forEach((l) => {
           assert.strictEqual(l.hints.length, 3, l.id + ": три подсказки");
@@ -162,6 +162,17 @@ const TEST_CASES = (function () {
         e.proceed();
         const att = e.getState().attempts.find((a) => a.kind === "op");
         assert.strictEqual(att.hintLevel, 3);
+        // Пропуск: только после всех трёх подсказок
+        ["l1", "l2"].forEach((id) => { e.select(byId(env.bank, id).correct); e.confirm(); });
+        assert.strictEqual(e.getState().operation.id, "op_loops");
+        e.opSkip();
+        assert.strictEqual(e.getState().operation.id, "op_loops", "без подсказок пропустить нельзя");
+        e.useHint(); e.useHint(); e.opRun({ ok: false, misconception: "off_by_one" }); e.useHint();
+        e.opSkip();
+        assert.strictEqual(e.getState().phase, "question", "после трёх подсказок пропуск работает");
+        const skipped = e.getState().attempts.find((a) => a.qid === "op_loops");
+        assert.ok(skipped.skipped && !skipped.correct, "пропуск не засчитывается как верно");
+        assert.strictEqual(skipped.misconception, "off_by_one");
         // Освоение: верная операция с подсказкой 1 даёт больше, чем с заготовкой
         const m = (lvl) => env.Analyzer.mastery([{ qid: "op_vars", topic: "vars", kind: "op", correct: true, hintLevel: lvl }], env.bank)
           .find((t) => t.topic === "vars").mastery;
