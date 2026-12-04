@@ -14,7 +14,7 @@ const Rain = (function () {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const TAU = Math.PI * 2;
 
-  function maxDrops() { return Math.round(Math.min(140, (w * h) / 9000)); }
+  function maxDrops() { return Math.round(Math.min(320, (w * h) / 4200)); }
 
   // Неровный контур: радиус по углу с несколькими гармониками
   function shape() {
@@ -83,7 +83,7 @@ const Rain = (function () {
   function paintMist() {
     mist.width = Math.round(w * dpr); mist.height = Math.round(h * dpr);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round((w * h) / 1500);
+    const n = Math.round((w * h) / 950);
     for (let i = 0; i < n; i++) {
       const x = rnd(0, w), y = rnd(0, h), r = Math.pow(Math.random(), 2.2) * 1.6 + 0.3;
       mctx.fillStyle = "rgba(8, 6, 5, " + rnd(0.18, 0.35) + ")";
@@ -115,7 +115,7 @@ const Rain = (function () {
   }
 
   function step(dt) {
-    spawnAcc += dt * (w * h) / 90000;
+    spawnAcc += dt * (w * h) / 38000;
     while (spawnAcc > 1) { spawnAcc -= 1; if (drops.length < maxDrops()) hit(); }
 
     for (const d of drops) {
@@ -223,7 +223,7 @@ const Rain = (function () {
     shown = true;
     drops = [];
     resize();
-    seed(Math.round(maxDrops() * 0.6));
+    seed(Math.round(maxDrops() * 0.75));
     canvas.classList.add("is-on");
     play();
   }

@@ -342,13 +342,46 @@
       const a = pos[l[0]], b = pos[l[1]];
       const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + Math.min(60, dist * 0.12);
-      const to = board.querySelector('.pin[data-pin="' + l[1] + '"]');
-      const on = !animate || (to && to.parentElement.classList.contains("is-in"));
-      return '<path class="thread-line' + (on ? " is-on" : "") + '" data-to="' + l[1] + '" pathLength="1" style="--k:' + (k++) + '" d="M' + a[0].toFixed(1) + " " + a[1].toFixed(1) +
+      return '<path class="thread-line" data-to="' + l[1] + '" pathLength="1" style="--k:' + (k++) + '" d="M' + a[0].toFixed(1) + " " + a[1].toFixed(1) +
         " Q" + mx.toFixed(1) + " " + my.toFixed(1) + " " + b[0].toFixed(1) + " " + b[1].toFixed(1) + '"/>';
     }).join("");
     svgEl.classList.toggle("is-static", !animate);
+    // Точки вдоль каждой нити — по ним нить «дотягивается» до линии чтения при прокрутке
+    threadSamples = [...svgEl.querySelectorAll(".thread-line")].map((el) => {
+      let len = 0;
+      try { len = el.getTotalLength(); } catch (e) { /* path без геометрии */ }
+      const ys = [];
+      for (let i = 0; i <= 48; i++) ys.push(len ? el.getPointAtLength((len * i) / 48).y : 0);
+      return { el, ys };
+    });
+    updateThreads();
   }
+
+  // Красная нить растёт ровно с прокруткой: кончик нити — на линии 65% высоты окна
+  let threadSamples = [];
+  function updateThreads() {
+    const board = $("#screen .board");
+    if (!board || !threadSamples.length) return;
+    if (reduceMotion()) { threadSamples.forEach((t) => { t.el.style.strokeDashoffset = "0"; }); return; }
+    const tip = window.innerHeight * 0.65 - board.getBoundingClientRect().top;
+    threadSamples.forEach((t) => {
+      const n = t.ys.length - 1;
+      let i = 0;
+      while (i < n && t.ys[i + 1] <= tip) i++;
+      let p = i / n;
+      if (i < n && t.ys[0] <= tip) {
+        const y0 = t.ys[i], y1 = t.ys[i + 1];
+        if (y1 > y0) p += Math.min(1, Math.max(0, (tip - y0) / (y1 - y0))) / n;
+      }
+      if (t.ys[0] > tip) p = 0;
+      t.el.style.strokeDashoffset = (1 - p).toFixed(4);
+    });
+  }
+  let threadsRaf = 0;
+  window.addEventListener("scroll", () => {
+    if (threadsRaf) return;
+    threadsRaf = requestAnimationFrame(() => { threadsRaf = 0; updateThreads(); });
+  }, { passive: true });
 
   let threadsTimer = null;
   window.addEventListener("resize", () => {
@@ -887,11 +920,6 @@
 
   // Предмет доски показан: дотягиваем к нему нить, график — проигрываем
   function onRevealed(el) {
-    const p = el.querySelector(":scope > .pin");
-    if (p) {
-      const name = p.getAttribute("data-pin");
-      document.querySelectorAll('#screen .thread-line[data-to="' + name + '"]').forEach((l) => l.classList.add("is-on"));
-    }
     const g = el.querySelector(".growth");
     if (g && g._play && !reduceMotion()) setTimeout(() => g._play(), 350);
   }
@@ -912,7 +940,7 @@
             revealObserver.unobserve(en.target);
           }
         });
-      }, { threshold: 0.25, rootMargin: "0px 0px -8% 0px" });
+      }, { threshold: 0.12, rootMargin: "0px 0px -4% 0px" });
       items.forEach((el) => revealObserver.observe(el));
     }
     // Красная нить сюжета растёт по мере прокрутки
@@ -924,7 +952,7 @@
         const p = Math.min(1, Math.max(0, (window.innerHeight * 0.5 - r.top) / Math.max(1, total)));
         story.style.setProperty("--p", p.toFixed(3));
       };
-      window.addEventListener("scroll", onStoryScroll, { passive: true });
+      window.addEventListener("scroll", onStoryScroll, { passive: true });  // без CSS-перехода: нить идёт ровно с прокруткой
       window.addEventListener("resize", onStoryScroll);
       onStoryScroll();
     }

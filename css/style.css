@@ -855,7 +855,7 @@ code { font-family: var(--mono); }
 @media (min-width: 760px) { .story-scroll { padding-left: 56px; } }
 .thread { position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: var(--line); }
 @media (min-width: 760px) { .thread { left: 18px; } }
-.thread-fill { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--p, 0) * 100%); background: var(--string); transition: height 0.15s linear; }
+.thread-fill { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--p, 0) * 100%); background: var(--string); }
 .thread-fill::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--string); box-shadow: 0 0 0 4px rgba(168, 24, 28, 0.25); }
 
 .skip-story {
@@ -1181,11 +1181,10 @@ html, body { overflow-x: clip; }
 
 /* Появление при прокрутке: предмет «прикалывают» к доске */
 .b-rev { opacity: 0; }
-.b-rev.is-in { opacity: 1; animation: pinIn 0.7s cubic-bezier(.2,.7,.2,1) backwards; }
-.b-chapter.b-rev.is-in { animation: fadeUp 0.6s ease backwards; }
+.b-rev.is-in { opacity: 1; animation: pinIn 1.3s cubic-bezier(.22,.61,.36,1) backwards; }
+.b-chapter.b-rev.is-in { animation: fadeUp 1.2s cubic-bezier(.22,.61,.36,1) backwards; }
 .reveal-done .b-rev { opacity: 1; animation: none; }
-.thread-line { animation: none !important; transition: stroke-dashoffset 1s cubic-bezier(.4,0,.2,1) 0.25s; }
-.thread-line.is-on { stroke-dashoffset: 0; }
+.thread-line { animation: none !important; transition: none; }
 
 .b-hero { padding-bottom: 30px; }
 .b-scroll { justify-self: start; font: 600 0.72rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #8F897D; animation: nudge 2.2s ease-in-out infinite; }
@@ -1900,11 +1899,11 @@ html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
 /* Пробковая доска: крупное и мелкое зерно, тёплый свет настольной лампы сверху слева */
 .screen.home.board {
   background:
-    radial-gradient(ellipse 70% 45% at 28% 8%, rgba(255, 196, 120, 0.16), transparent 70%),
-    radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(0, 0, 0, 0.65) 100%),
+    radial-gradient(ellipse 70% 45% at 28% 8%, rgba(255, 196, 120, 0.11), transparent 70%),
+    radial-gradient(ellipse at 50% 40%, transparent 35%, rgba(0, 0, 0, 0.75) 100%),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0.12  0 0 0 0 0.07  0 0 0 0 0.03  0 0 0 1.6 -0.75'/></filter><rect width='180' height='180' filter='url(%23c)'/></svg>"),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.06' numOctaves='3' seed='9'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.2  0 0 0 0.35 0'/></filter><rect width='300' height='300' filter='url(%23g)'/></svg>"),
-    #3A2C20;
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.06' numOctaves='3' seed='9'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.2  0 0 0 0.26 0'/></filter><rect width='300' height='300' filter='url(%23g)'/></svg>"),
+    #2A1F16;
   box-shadow:
     inset 0 0 0 12px #2A1D14,
     inset 0 0 0 14px #4A3524,
@@ -2052,7 +2051,7 @@ html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
 .pin::after { left: 8px; top: 10px; height: 7px; }
 
 /* Движение — спокойное: без раскачивания, увеличения и прыжков */
-@keyframes pinIn { from { opacity: 0; transform: translateY(-6px) rotate(var(--r, 0deg)); } to { opacity: 1; transform: rotate(var(--r, 0deg)); } }
+@keyframes pinIn { from { opacity: 0; transform: translateY(22px) rotate(var(--r, 0deg)); } to { opacity: 1; transform: rotate(var(--r, 0deg)); } }
 .b-item:hover { transform: rotate(var(--r, 0deg)); }
 @keyframes stampIn { from { opacity: 0; transform: scale(1.15) rotate(3deg); } to { opacity: 0.9; transform: scale(1) rotate(3deg); } }
 .option:hover { transform: none; }
