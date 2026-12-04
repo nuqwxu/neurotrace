@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEUROTRACE — тесты логики</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    body { margin: 0; padding: 24px; background: #0B0F17; color: #E5E7EB;
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    h1 { font-family: "Courier New", ui-monospace, Menlo, monospace; color: #F5B942; letter-spacing: .08em; }
+    ol { list-style: none; padding: 0; max-width: 900px; }
+    li { background: #141A24; border: 1px solid #2A3342; border-radius: 8px; padding: 12px 16px; margin: 8px 0; }
+    .pass b { color: #22C55E; } .fail b { color: #EF4444; }
+    pre { white-space: pre-wrap; color: #FCA5A5; margin: 8px 0 0; }
+    #summary { font-size: 1.2rem; font-weight: 700; }
+    a { color: #F5B942; }
+  </style>
+</head>
+<body>
+  <h1>NEUROTRACE · тесты</h1>
+  <p>Те же сценарии, что и в <code>node tests/trainer.test.js</code>. <a href="index.html">← к игре</a></p>
+  <p id="summary" role="status" aria-live="polite">Проверяем…</p>
+  <ol id="results"></ol>
+
+  <script src="js/data.js"></script>
+  <script src="js/trainer.js"></script>
+  <script src="tests/cases.js"></script>
+  <script>
+    // Мини-assert для браузера с тем же интерфейсом, что и в Node.
+    const fmt = (v) => JSON.stringify(v);
+    const assert = {
+      ok(v, msg) { if (!v) throw new Error(msg || "ожидалось истинное значение"); },
+      strictEqual(a, b, msg) {
+        if (a !== b) throw new Error((msg ? msg + ": " : "") + "получено " + fmt(a) + ", ожидалось " + fmt(b));
+      },
+      deepStrictEqual(a, b, msg) {
+        if (fmt(a) !== fmt(b)) throw new Error((msg ? msg + ": " : "") + "получено " + fmt(a) + ", ожидалось " + fmt(b));
+      }
+    };
+
+    const list = document.getElementById("results");
+    let passed = 0;
+    TEST_CASES.forEach((tc) => {
+      const li = document.createElement("li");
+      try {
+        tc.run(assert, createTrainer, QUESTIONS);
+        passed += 1;
+        li.className = "pass";
+        li.innerHTML = "<b>✓ Пройден</b> — ";
+      } catch (err) {
+        li.className = "fail";
+        li.innerHTML = "<b>✗ Провален</b> — ";
+        const pre = document.createElement("pre");
+        pre.textContent = err.message;
+        li.appendChild(pre);
+      }
+      li.insertBefore(document.createTextNode(tc.name), li.querySelector("pre"));
+      list.appendChild(li);
+    });
+    const all = TEST_CASES.length;
+    const summary = document.getElementById("summary");
+    summary.textContent = (passed === all ? "✓ " : "✗ ") + "Пройдено: " + passed + " из " + all;
+    summary.style.color = passed === all ? "#22C55E" : "#EF4444";
+  </script>
+</body>
+</html>
