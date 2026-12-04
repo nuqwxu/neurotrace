@@ -274,6 +274,78 @@ const TEST_CASES = (function () {
       }
     },
     {
+      name: "Интерпретатор: переменные, условия, циклы, функции, списки — как в Python",
+      run(assert, env) {
+        const out = (src) => env.PyRun.runAll(src).output.join("|");
+        assert.strictEqual(out("x = 3\nx = x + 2\nprint(x)"), "5");
+        assert.strictEqual(out("s = 0\nfor i in range(1, 4):\n    s += i\nprint(s)"), "6");
+        assert.strictEqual(out("x = 1\nwhile x < 20:\n    x = x * 2\nprint(x)"), "32");
+        assert.strictEqual(out("def f(x):\n    if x > 0:\n        return x\n    return -x\nprint(f(-4) + f(3))"), "7");
+        assert.strictEqual(out("t = 25\nif t > 30:\n    print('a')\nelif t > 20:\n    print('b')\nelse:\n    print('c')"), "b");
+        assert.strictEqual(out("a = [1, 2, 3, 4]\na[0] = a[3]\nb = []\nb.append(len(a))\nprint(a, b, 7 // 2, -7 % 3)"), "[4, 2, 3, 4] [4] 3 2");
+        assert.strictEqual(out("for i in range(10):\n    if i == 3:\n        break\n    if i == 1:\n        continue\n    print(i)"), "0|2");
+      }
+    },
+    {
+      name: "Интерпретатор: понятные ошибки с номером строки и защита от бесконечного цикла",
+      run(assert, env) {
+        const err = (src) => {
+          try { env.PyRun.runAll(src); } catch (e) { return [e.line, e.message]; }
+          return null;
+        };
+        let e = err("x = 1\nprint(y)");
+        assert.strictEqual(e[0], 2);
+        assert.ok(e[1].indexOf("«y» не определено") !== -1);
+        e = err("if x = 3:\n    pass");
+        assert.ok(e[1].indexOf("==") !== -1, "подсказка про ==");
+        e = err("for i in range(3)\n    print(i)");
+        assert.ok(e[1].indexOf("двоеточие") !== -1);
+        e = err("x = 0\nwhile x < 5:\n    print(x)");
+        assert.ok(e[1].indexOf("бесконечный цикл") !== -1);
+        e = err("a = [1]\nprint(a[3])");
+        assert.ok(e[1].indexOf("Индекс 3") !== -1);
+      }
+    },
+    {
+      name: "Полевые операции: эталонные решения проходят при любой раскладке, стартовый код — нет",
+      run(assert, env) {
+        const L = env.Levels;
+        assert.strictEqual(L.LIST.length, 6);
+        L.LIST.forEach((level) => {
+          for (let seed = 1; seed <= 25; seed++) {
+            const r = L.runAll(level, level.solution, L.rng(seed));
+            assert.ok(r.ok, level.id + " seed " + seed + ": " + r.message);
+          }
+          assert.ok(!L.runAll(level, level.starter, L.rng(3)).ok, level.id + ": стартовый код не должен проходить");
+        });
+      }
+    },
+    {
+      name: "Полевые операции: типичные ошибки в коде получают диагноз из каталога заблуждений",
+      run(assert, env) {
+        const L = env.Levels;
+        const lv = (id) => L.LIST.find((x) => x.id === id);
+        const mis = (id, src, seed) => {
+          const r = L.runAll(lv(id), src, L.rng(seed || 3));
+          assert.ok(!r.ok, id + " должен провалиться");
+          return r.diagnosis && r.diagnosis.misconception;
+        };
+        assert.strictEqual(mis("op3", "for i in range(7):\n    move(RIGHT)\n    ring()"), "off_by_one");
+        assert.strictEqual(mis("op3", "for i in range(8):\n    move(RIGHT)\nring()"), "loop_once");
+        assert.strictEqual(mis("op2", "n = read()\ncode = n * 2\nfor i in range(4):\n    move(RIGHT)\nunlock(code)"), "step_order");
+        assert.strictEqual(mis("op4", "for i in range(8):\n    fix()\n    if i < 7:\n        move(RIGHT)"), "else_both");
+        assert.strictEqual(mis("op6", "def row():\n    for i in range(5):\n        fix()\n        move(RIGHT)\nrow()"), "off_by_one");
+        // Захардкоженный код ломается на другой раскладке
+        const hard = "boxes = shelf()\nfor i in range(" + L.runAll(lv("op5"), lv("op5").solution, L.rng(1)).world.flags.best + "):\n    move(RIGHT)\ncollect()";
+        const results = [1, 2, 3, 4, 5, 6].map((sd) => L.runAll(lv("op5"), hard, L.rng(sd)).ok);
+        assert.ok(results.indexOf(false) !== -1, "жёстко заданный индекс не проходит все раскладки");
+        // Условие уровня 3: не больше 5 строк
+        const long = Array.from({ length: 8 }, () => "move(RIGHT)\nring()").join("\n");
+        const r = L.runAll(lv("op3"), long, L.rng(1));
+        assert.ok(!r.ok && r.message.indexOf("не больше 5") !== -1);
+      }
+    },
+    {
       name: "Сохранение: exportState → новый движок продолжает с той же задачи",
       run(assert, env) {
         const e = newEngine(env);

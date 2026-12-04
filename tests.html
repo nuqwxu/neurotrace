@@ -27,6 +27,8 @@
   <script src="js/engine.js?v=2b98332"></script>
   <script src="js/analyzer.js?v=2b98332"></script>
   <script src="js/story.js?v=2b98332"></script>
+  <script src="js/pyrun.js"></script>
+  <script src="js/levels.js"></script>
   <script src="tests/cases.js?v=2b98332"></script>
   <script>
     // Мини-assert для браузера с тем же интерфейсом, что и в Node.
@@ -46,7 +48,7 @@
     TEST_CASES.forEach((tc) => {
       const li = document.createElement("li");
       try {
-        tc.run(assert, { bank: { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS }, createEngine, Analyzer, Story });
+        tc.run(assert, { bank: { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS }, createEngine, Analyzer, Story, PyRun, Levels });
         passed += 1;
         li.className = "pass";
         li.innerHTML = "<b>✓ Пройден</b> — ";
