@@ -1870,3 +1870,27 @@ html[lang="kk"] .evidence::before { content: "АЙҒАҚ"; }
 html[lang="en"] .evidence::before { content: "EVIDENCE"; }
 html[lang="kk"] .op-res.is-ok .op-res-title::after { content: "айғақ"; }
 html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
+
+/* ═════════ Скругления ═════════
+   Скругляем интерфейс: карточки, кнопки, варианты, поля, код.
+   Бумажные предметы (полароиды, стикеры, вырезки, штампы) остаются с острыми углами. */
+:root { --r: 12px; }
+.card, .verdict, .viz, .km-tip { border-radius: 14px; }
+.btn, .op-speed select, .code-key { border-radius: 10px; }
+.option { border-radius: 12px; }
+.opt-key { border-radius: 8px; }
+.chip, .gr-demo-tag, .scene-note { border-radius: 999px; }
+.op-api code { border-radius: 6px; }
+.code, .editor, .field, .console, .hint-code { border-radius: 10px; }
+.gutter .is-active, .gutter .is-error { border-radius: 0 6px 6px 0; }
+.vz-cv { border-radius: 8px; }
+.progress, .progress span { border-radius: 999px; }
+.btn-resume .rs-bar, .btn-resume .rs-bar i, .gr-bar, .gr-bar i { border-radius: 999px; }
+.nav-btn { border-radius: 8px 8px 0 0; }
+.sc-art .art, .cf-art .art, .suspect .portrait, .killer-art .portrait { border-radius: 10px; }
+
+/* Доска на главной: листы-карточки мягче, бумага и фото — как были */
+.b-map, .b-growth, .b-mechs, .b-sus, .b-explain { border-radius: 12px; }
+.folder { border-radius: 4px 12px 12px 12px; }
+.b-map .map-card { border-radius: 12px; }
+.sus-one { border-radius: 3px; }
