@@ -13,6 +13,15 @@
  *   { type: "action", name, line } — после «действия» (команды дрона)
  * Так интерфейс может анимировать каждое действие.
  *
+ * С opts.trace = true (наглядный показ) у событий есть поле snap — снимок памяти
+ * { vars: [[имя, значение]], frames: [{ name, vars }], out: число строк вывода,
+ *   reads: [[имя списка, индекс]] — какие ячейки прочитаны с прошлого события },
+ * и добавляются события:
+ *   { type: "test", line, value }        — результат условия if/elif/while
+ *   { type: "iter", line, name, value, i, n } — очередная итерация for
+ *   { type: "return", line, value }      — функция вернула значение
+ *   { type: "end" }                      — программа завершилась
+ *
  * Ошибки — Error с полями pyError = true и line, текст по-русски.
  */
 const PyRun = (function () {
@@ -568,6 +577,31 @@ const PyRun = (function () {
 
     let steps = 0;
     let depth = 0;
+    const trace = !!opts.trace;
+    const stack = [];        // кадры вызовов пользовательских функций (для снимков)
+    let reads = [];          // ячейки списков, прочитанные с прошлого шага
+    let printed = 0;
+    const out0 = out;
+    const outT = (sv) => { printed += 1; out0(sv); };
+    if (trace) Object.keys(core).forEach((k) => { if (k === "print") globals.set(k, { type: "builtin", name: k, fn: coreBuiltins(outT).print.fn, action: false }); });
+
+    // Снимок памяти: только переменные программы, без встроенных функций и определений
+    function clone(v) { return Array.isArray(v) ? v.map(clone) : v; }
+    function userVars(map) {
+      const res = [];
+      map.forEach((v, k) => {
+        if (v && typeof v === "object" && !Array.isArray(v) && (v.type === "builtin" || v.type === "func")) return;
+        if (opts.constants && Object.prototype.hasOwnProperty.call(opts.constants, k)) return;
+        res.push([k, clone(v)]);
+      });
+      return res;
+    }
+    function snap() {
+      const r = reads;
+      reads = [];
+      return { vars: userVars(globals), frames: stack.map((f) => ({ name: f.name, vars: userVars(f.locals) })), out: printed, reads: r };
+    }
+    function ev(o) { if (trace) o.snap = snap(); return o; }
     function tick(line) {
       steps += 1;
       if (steps > maxSteps) {
@@ -609,7 +643,7 @@ const PyRun = (function () {
 
     function* execStmt(s, scope) {
       tick(s.line);
-      yield { type: "line", line: s.line };
+      yield ev({ type: "line", line: s.line });
       switch (s.k) {
         case "expr": yield* evalExpr(s.e, scope); return;
         case "assign": {
@@ -628,10 +662,12 @@ const PyRun = (function () {
         case "continue": throw CONTINUE;
         case "return": {
           const v = s.value ? yield* evalExpr(s.value, scope) : null;
+          if (trace) yield ev({ type: "return", line: s.line, value: clone(v) });
           throw new Ret(v, s.line);
         }
         case "if": {
           const t = yield* evalExpr(s.test, scope);
+          if (trace) yield ev({ type: "test", line: s.line, value: truthy(t) });
           if (truthy(t)) yield* execBlock(s.body, scope);
           else if (s.orelse) yield* execBlock(s.orelse, scope);
           return;
@@ -639,6 +675,7 @@ const PyRun = (function () {
         case "while": {
           for (;;) {
             const t = yield* evalExpr(s.test, scope);
+            if (trace) yield ev({ type: "test", line: s.line, value: truthy(t) });
             if (!truthy(t)) break;
             tick(s.line);
             const sig = yield* loopBody(s.body, scope);
@@ -651,6 +688,9 @@ const PyRun = (function () {
           const items = iterable(it, s.line);
           for (let i = 0; i < items.length; i++) {
             tick(s.line);
+            // Событие итерации — до присваивания: новое значение появится на шаге самой итерации
+            if (trace) yield ev({ type: "iter", line: s.line, name: s.name, value: clone(items[i]), i, n: items.length });
+            if (trace && s.iter.k === "name" && Array.isArray(it)) reads.push([s.iter.name, i]); // текущая ячейка списка
             (scope.locals || globals).set(s.name, items[i]);
             const sig = yield* loopBody(s.body, scope);
             if (sig === "break") break;
@@ -701,7 +741,9 @@ const PyRun = (function () {
           const o = yield* evalExpr(e.obj, scope);
           const i = yield* evalExpr(e.index, scope);
           if (!Array.isArray(o) && typeof o !== "string") throw PyError("Брать элемент по индексу можно у списка или строки, а здесь " + typeName(o), e.line);
-          return o[toIndex(o, i, e.line)];
+          const at = toIndex(o, i, e.line);
+          if (trace && e.obj.k === "name" && Array.isArray(o)) reads.push([e.obj.name, at]); // какую ячейку прочитали
+          return o[at];
         }
         case "attr": throw PyError("Метод «" + e.name + "» нужно вызвать со скобками: ." + e.name + "(…)", e.line);
         case "call": return yield* call(e, scope);
@@ -752,17 +794,21 @@ const PyRun = (function () {
         }
         if (depth >= 60) throw PyError("Слишком глубокая рекурсия — функция вызывает саму себя без остановки", e.line);
         stats.calls[d.name] = (stats.calls[d.name] || 0) + 1;
-        const local = { locals: new Map() };
+        const local = { locals: new Map(), name: d.name };
         d.params.forEach((p, i) => local.locals.set(p, args[i]));
         depth += 1;
+        stack.push(local);
         try {
           yield* execBlock(d.body, local);
+          // Функция дошла до конца без return — тоже событие (для наглядного показа)
+          if (trace) yield ev({ type: "return", line: d.body[d.body.length - 1].line, value: null, implicit: true });
         } catch (x) {
           if (x instanceof Ret) return x.value;
           if (x === BREAK || x === CONTINUE) throw PyError("break и continue работают только внутри цикла", e.line);
           throw x;
         } finally {
           depth -= 1;
+          stack.pop();
         }
         return null;
       }
@@ -772,6 +818,7 @@ const PyRun = (function () {
 
     try {
       yield* execBlock(program, { locals: null });
+      if (trace) yield ev({ type: "end" });
     } catch (x) {
       if (x === BREAK || x === CONTINUE) throw PyError("break и continue работают только внутри цикла", null);
       if (x instanceof Ret) throw PyError("return работает только внутри функции", x.line);

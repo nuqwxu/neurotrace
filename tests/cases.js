@@ -439,6 +439,26 @@ const TEST_CASES = (function () {
       }
     },
     {
+      name: "Наглядный показ: код каждого вопроса проигрывается по шагам и сходится с проверенной базой",
+      run(assert, env) {
+        env.bank.QUESTIONS.forEach((q) => {
+          const b = env.Viz.build(q.code);
+          assert.ok(b && b.frames.length >= 2, q.id + ": показ собран");
+          const n = q.code.split("\n").length;
+          b.frames.forEach((f) => assert.ok(f.line >= 1 && f.line <= n && f.after, q.id + ": шаг в пределах кода"));
+          // Последний шаг показывает весь вывод программы
+          assert.strictEqual(b.frames[b.frames.length - 1].after.out, b.output.length, q.id + ": весь вывод показан");
+          // Где программа печатает одно значение, оно совпадает с верным вариантом из базы
+          if (q.text === "Что напечатает программа?" && b.output.length === 1) {
+            assert.strictEqual(b.output[0], q.options[q.correct], q.id + ": вывод = верный ответ");
+          }
+        });
+        // Функция без return: локальная переменная видна внутри вызова
+        const f3 = env.Viz.build(env.bank.QUESTIONS.find((q) => q.id === "f3").code);
+        assert.ok(f3.frames.some((f) => f.after.frames.some((fr) => fr.vars.some(([k, v]) => k === "n" && v === 6))));
+      }
+    },
+    {
       name: "Сохранение: exportState → новый движок продолжает с той же задачи",
       run(assert, env) {
         const e = newEngine(env);

@@ -6,9 +6,11 @@ const { Analyzer } = require("../js/analyzer.js");
 const { Story } = require("../js/story.js");
 const { PyRun } = require("../js/pyrun.js");
 const { Levels } = require("../js/levels.js");
+global.PyRun = PyRun; // Viz исполняет код вопроса нашим интерпретатором
+const { Viz } = require("../js/viz.js");
 const { TEST_CASES } = require("./cases.js");
 
-const env = { bank, createEngine, Analyzer, Story, PyRun, Levels };
+const env = { bank, createEngine, Analyzer, Story, PyRun, Levels, Viz };
 let failed = 0;
 for (const tc of TEST_CASES) {
   try {

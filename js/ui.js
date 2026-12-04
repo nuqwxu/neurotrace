@@ -323,7 +323,12 @@
           (fb.diagnosis ? '<p class="verdict-why">' + esc(fb.diagnosis) + "</p>" : "")) +
       '<p class="verdict-rule">' + esc(fb.explanation) + "</p>" +
       (fb.correct ? "" : '<p class="micro">Подробный разбор по шагам — в конце раунда, а задача вернётся в повторном расследовании.</p>') +
-      '<div class="actions"><button type="button" class="btn btn-primary" data-action="fb-next" data-focus="fb-next">' + next + "</button></div>" +
+      '<div id="viz-area"></div>' +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="fb-next" data-focus="fb-next">' + next + "</button>" +
+      (typeof Viz !== "undefined" && Viz.build(q.code)
+        ? '<button type="button" class="btn btn-ghost" data-action="viz" data-focus="viz" aria-controls="viz-area">▶ Покажи наглядно</button>'
+        : "") +
+      "</div>" +
       "</section>"
     );
   }
@@ -906,6 +911,20 @@
     if (r.bottom > window.innerHeight || r.top < 0) v.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
   }
 
+  // «Покажи наглядно»: код вопроса проигрывается по шагам прямо под вердиктом
+  function showViz() {
+    if (!feedback) return;
+    const area = $("#viz-area");
+    const q = feedback.st.question;
+    const built = Viz.build(q.code);
+    if (!area || !built) return;
+    area.innerHTML = Viz.html(q.options[feedback.correctOption], built);
+    Viz.play(area.firstElementChild, built);
+    const btn = document.querySelector('[data-action="viz"]');
+    if (btn) btn.textContent = "⟲ Показать ещё раз";
+    area.firstElementChild.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
+  }
+
   function closeFeedback() {
     feedback = null;
   }
@@ -972,6 +991,7 @@
       }
       case "confirm": act(confirmAnswer, { focus: "fb-next" }); showVerdict(); break;
       case "fb-next": act(closeFeedback); break;
+      case "viz": showViz(); break;
       case "proceed": act(proceed); break;
       case "skip-scan": {
         const st = engine.getState();

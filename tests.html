@@ -28,6 +28,7 @@
   <script src="js/analyzer.js?v=54734d8"></script>
   <script src="js/story.js?v=54734d8"></script>
   <script src="js/pyrun.js?v=54734d8"></script>
+  <script src="js/viz.js?v=54734d8"></script>
   <script src="js/levels.js?v=54734d8"></script>
   <script src="tests/cases.js?v=54734d8"></script>
   <script>
@@ -48,7 +49,7 @@
     TEST_CASES.forEach((tc) => {
       const li = document.createElement("li");
       try {
-        tc.run(assert, { bank: { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS }, createEngine, Analyzer, Story, PyRun, Levels });
+        tc.run(assert, { bank: { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS }, createEngine, Analyzer, Story, PyRun, Levels, Viz });
         passed += 1;
         li.className = "pass";
         li.innerHTML = "<b>✓ Пройден</b> — ";
