@@ -8,6 +8,11 @@
   // Короткий SHA коммита сборки — показывается в подвале.
   const VERSION = "a47f01a";
 
+  // Перевод: L("русская фраза", { подстановки }); названия тем и мест — на текущем языке
+  const L = I18N.t;
+  const locOf = (id) => I18N.localize("locations", id, LOCATIONS[id]);
+  const topicName = (id) => I18N.localize("topics", id, TOPICS.find((x) => x.id === id)).name;
+
   const BANK = { TOPICS, TOPIC_LINKS, LOCATIONS, MISCONCEPTIONS, QUESTIONS, CASE_ORDER };
   const stored = Store.load();
   const OPS = Levels.LIST.filter((l) => CASE_OPS.indexOf(l.id) !== -1).map((l) => ({ id: l.id, topic: l.topic }));
@@ -198,12 +203,16 @@
 
   const pin = (name) => '<span class="pin" data-pin="' + name + '" aria-hidden="true"></span>';
   // Нити между булавками: рисуются по реальным координатам после раскладки
-  const BOARD_LINKS = [["hero", "tower"], ["tower", "n2352"], ["n2352", "map"], ["hero", "door"], ["door", "sus"]];
+  // Нить идёт сверху вниз по порядку блоков
+  const BOARD_LINKS = [["hero", "tower"], ["tower", "n2352"], ["n2352", "clip"], ["clip", "door"], ["door", "nwho"],
+    ["nwho", "sus"], ["sus", "code"], ["code", "map"], ["map", "growth"], ["growth", "mechs"], ["mechs", "final"]];
 
+  // Предмет на доске появляется, когда до него доходит прокрутка (класс b-rev)
   function boardItem(cls, r, i, pinName, inner, label) {
-    return '<div class="b-item ' + cls + '" style="--r:' + r + "deg;--i:" + i + '"' + (label ? "" : ' aria-hidden="true"') + ">" +
+    return '<div class="b-item b-rev ' + cls + '" style="--r:' + r + "deg;--i:" + i + '"' + (label ? "" : ' aria-hidden="true"') + ">" +
       pin(pinName) + inner + "</div>";
   }
+  const chapter = (num, title) => '<p class="b-chapter b-rev"><span>' + num + "</span>" + esc(L(title)) + "</p>";
 
   function homeView(st) {
     const active = caseActive(st);
@@ -215,44 +224,94 @@
       ["SMART INVESTIGATION", "повтор только ошибок"],
       ["MASTERY TRACKER", "освоение между сессиями"]
     ];
+    const caseNo = Math.max(1, profile.casesOpened + (active ? 0 : 1));
+    const mainCta = active
+      ? resumeButton(st, "resume") + '<button type="button" class="btn btn-ghost" data-action="new-case" data-focus="new-case">' + L("Новое дело") + "</button>"
+      : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">' + L("Открыть дело") + "</button>";
     return (
       '<section class="screen home board">' +
       '<svg class="threads" aria-hidden="true"></svg>' +
-      '<div class="board-grid">' +
-      // Папка дела с главным текстом
-      '<div class="b-item b-hero folder" style="--r:-1deg;--i:0">' + pin("hero") +
-      '<span class="folder-tab">ДЕЛО № ' + Math.max(1, profile.casesOpened + (active ? 0 : 1)) + " · ВОРОНОВ</span>" +
-      '<p class="eyebrow">Adaptive learning · алгоритмы · IT FEST 2026</p>' +
+      '<div class="board-flow">' +
+
+      // 1. Папка дела с главным текстом
+      '<div class="b-row b-row-hero"><div class="b-item b-rev b-hero folder" style="--r:-0.6deg;--i:0">' + pin("hero") +
+      '<span class="folder-tab">' + L("ДЕЛО № {n} · ВОРОНОВ", { n: caseNo }) + "</span>" +
+      '<p class="eyebrow">Adaptive learning · ' + L("алгоритмы") + " · IT FEST 2026</p>" +
       heading('Every mistake<br><span class="grad">tells a story.</span>', "hero-title") +
-      '<p class="lead">Раскрой дело, читая код. Каждая ошибка — ложный след.</p>' +
-      '<div class="cta-row">' +
-      (active
-        ? resumeButton(st, "resume") +
-          '<button type="button" class="btn btn-ghost" data-action="new-case" data-focus="new-case">Новое дело</button>'
-        : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">Открыть дело</button>') +
-      (hasProfile ? '<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="hero-profile">Нейропрофиль</button>' : "") +
+      '<p class="lead">' + L("Раскрой дело, читая код. Каждая ошибка — ложный след.") + "</p>" +
+      '<div class="cta-row">' + mainCta +
+      (hasProfile ? '<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="hero-profile">' + L("Нейропрофиль") + "</button>" : "") +
       "</div>" +
-      '<p class="micro">9 улик · выезд дрона · 5 подозреваемых · ~20 минут</p>' +
-      '<span class="stamp hero-stamp" aria-hidden="true">секретно</span>' +
+      '<p class="micro">' + L("9 улик · выезд дрона · 5 подозреваемых · ~20 минут") + "</p>" +
+      '<span class="stamp hero-stamp" aria-hidden="true">' + L("секретно") + "</span>" +
+      '<span class="b-scroll" aria-hidden="true">' + L("листай вниз — материалы дела") + " ↓</span>" +
+      "</div></div>" +
+
+      // 2. Ночь 23:52
+      chapter("01", "Ночь 23:52") +
+      '<div class="b-row b-row-night">' +
+      boardItem("b-tower polaroid", -2, 1, "tower", '<div class="photo">' + Art.scene("time") + '</div><span class="caption">' + L("башня «Нейрон»") + "</span>") +
+      boardItem("b-n2352 sticky", 3, 2, "n2352", '<span class="hand">' + L("23:52<br>кто был<br>в башне?") + "</span>") +
       "</div>" +
-      // Улики на доске
-      boardItem("b-tower polaroid", 2.5, 1, "tower", '<div class="photo">' + Art.scene("time") + '</div><span class="caption">башня «Нейрон»</span>') +
-      boardItem("b-n2352 sticky", -3, 2, "n2352", '<span class="hand">23:52<br>кто был<br>в башне?</span>') +
-      '<div class="b-item b-map paper" style="--r:0deg;--i:3">' + pin("map") +
-      mapCard(hasProfile ? "Твоя карта знаний" : "Карта знаний · 5 тем для расследования") + "</div>" +
-      boardItem("b-door polaroid", -2, 4, "door", '<div class="photo">' + Art.scene("line1") + '</div><span class="caption">заперто изнутри</span>') +
+      '<div class="b-row b-row-news">' +
+      boardItem("b-clip clipping", 1, 3, "clip",
+        '<span class="news-name">' + L("ВЕСТНИК НЕЙРОПОЛИСА") + '</span><b class="news-head">' + L("Тайна башни «Нейрон»") + "</b>" +
+        '<span class="news-text">' + L("В 23:52 остановились часы башни. Профессора Игоря Воронова, создателя городской нейросети, нашли в кабинете, запертом изнутри. Камеры отключены, журналы стёрты. У следствия пять подозреваемых и только код, который они оставили.") + "</span>", true) +
+      "</div>" +
+
+      // 3. Место преступления
+      chapter("02", "Место преступления") +
+      '<div class="b-row b-row-scene">' +
+      boardItem("b-nwho sticky", -3, 4, "nwho", '<span class="hand">' + L("кто запер<br>дверь?") + "</span>") +
+      boardItem("b-door polaroid", 2, 5, "door", '<div class="photo">' + Art.scene("line1") + '</div><span class="caption">' + L("заперто изнутри") + "</span>") +
+      "</div>" +
+
+      // 4. Подозреваемые
+      chapter("03", "Подозреваемые") +
+      '<div class="b-row b-row-sus">' +
       boardItem("b-sus paper", 0, 6, "sus",
-        '<span class="sus-title">Подозреваемые</span><span class="sus-row">' +
-        TOPICS.map((t) => '<span class="sus-one">' + Art.portrait(t.id) + "<b>?</b></span>").join("") + "</span>") +
-      // Механики — одна спокойная полоса без наклона и булавок
-      '<section class="b-item b-mechs paper" style="--i:7" aria-label="Механики">' +
-      mechanics.map((m, i) =>
-        '<article class="b-mech"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] + "</h2><p>" + m[1] + "</p></article>").join("") +
-      "</section>" +
-      '<p class="b-item b-honesty typed" style="--i:8">' +
-      "Анализируются только наблюдаемые ответы. Правильность проверяет код по проверенной базе задач.</p>" +
+        '<span class="sus-row">' + TOPICS.map((tp) => {
+          const loc = locOf(tp.id);
+          return '<span class="sus-one">' + Art.portrait(tp.id) + "<b aria-hidden=\"true\">?</b>" +
+            '<span class="sus-name">' + esc(loc.suspect.split(" ")[0]) + '</span><span class="sus-role">' + esc(loc.role) + "</span></span>";
+        }).join("") + "</span>", true) +
       "</div>" +
-      "</section>"
+
+      // 5. Как читается ошибка
+      chapter("04", "Каждая ошибка — ложный след") +
+      '<div class="b-row b-row-code">' +
+      boardItem("b-code index-card", -1.5, 7, "code", '<pre>x = 3\nx = x + 2\n<span class="strike">x == 6</span>  ← ' + L("ложный след") + "</pre>", true) +
+      '<p class="b-item b-rev b-explain typed" style="--r:1deg;--i:8">' +
+      L("Неверный ответ — не провал, а улика: по нему видно, на каком шаге свернуло рассуждение. Здесь 3 + 2 спутали с 3 · 2. Система запомнит это и вернёт похожую задачу.") + "</p>" +
+      "</div>" +
+
+      // 6. Карта знаний
+      chapter("05", "Карта знаний") +
+      '<div class="b-row b-row-map"><div class="b-item b-rev b-map paper" style="--r:0deg;--i:9">' + pin("map") +
+      mapCard(hasProfile ? L("Твоя карта знаний") : L("Карта знаний · 5 тем для расследования")) + "</div></div>" +
+
+      // 7. Траектория знаний
+      chapter("06", "Как меняются знания") +
+      '<div class="b-row b-row-growth"><div class="b-item b-rev b-growth paper" style="--r:0deg;--i:10">' + pin("growth") +
+      '<div class="card-head"><h2 class="card-title">' + L("Траектория знаний") + '</h2><span class="card-kicker">MASTERY TRACKER</span></div>' +
+      Growth.html(profile.attempts, BANK, { topicName: (tp) => topicName(tp.id) }) + "</div></div>" +
+
+      // 8. Механики
+      chapter("07", "Как это устроено") +
+      '<div class="b-row b-row-mechs"><section class="b-item b-rev b-mechs paper" style="--i:11" aria-label="' + L("Механики") + '">' + pin("mechs") +
+      mechanics.map((m, i) =>
+        '<article class="b-mech"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] + "</h2><p>" + L(m[1]) + "</p></article>").join("") +
+      "</section></div>" +
+
+      // 9. Финал: ещё раз к делу
+      '<div class="b-row b-row-final"><div class="b-item b-rev b-final folder" style="--r:0.4deg;--i:12">' + pin("final") +
+      '<p class="b-final-t">' + L(active ? "Дело ждёт. Улики не остынут сами." : "Готов взяться за дело?") + "</p>" +
+      '<button type="button" class="btn btn-ghost" data-action="' + (active ? "resume" : "new-case") + '" data-focus="final-cta">' +
+      L(active ? "Возобновить расследование" : "Открыть дело") + " →</button>" +
+      '<p class="b-honesty">' + L("Анализируются только наблюдаемые ответы. Правильность проверяет код по проверенной базе задач.") + "</p>" +
+      "</div></div>" +
+
+      "</div></section>"
     );
   }
 
@@ -280,7 +339,9 @@
       const a = pos[l[0]], b = pos[l[1]];
       const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + Math.min(60, dist * 0.12);
-      return '<path class="thread-line" pathLength="1" style="--k:' + (k++) + '" d="M' + a[0].toFixed(1) + " " + a[1].toFixed(1) +
+      const to = board.querySelector('.pin[data-pin="' + l[1] + '"]');
+      const on = !animate || (to && to.parentElement.classList.contains("is-in"));
+      return '<path class="thread-line' + (on ? " is-on" : "") + '" data-to="' + l[1] + '" pathLength="1" style="--k:' + (k++) + '" d="M' + a[0].toFixed(1) + " " + a[1].toFixed(1) +
         " Q" + mx.toFixed(1) + " " + my.toFixed(1) + " " + b[0].toFixed(1) + " " + b[1].toFixed(1) + '"/>';
     }).join("");
     svgEl.classList.toggle("is-static", !animate);
@@ -627,6 +688,8 @@
       '<div class="stat"><b>' + profile.attempts.filter((a) => a.kind === "op").length + "</b><span>программ для дрона</span></div>" +
       '<div class="stat"><b>' + (all.length ? Math.round((correct / all.length) * 100) : 0) + "%</b><span>точность</span></div>" +
       "</div>" +
+      '<section class="card growth-card" aria-label="' + L("Траектория знаний") + '"><div class="card-head"><h2 class="card-title">' + L("Траектория знаний") +
+      '</h2><span class="card-kicker">MASTERY TRACKER</span></div>' + Growth.html(profile.attempts, BANK, { topicName: (tp) => topicName(tp.id) }) + "</section>" +
       '<div class="grid-2">' + mapCard("Карта знаний") +
       '<section class="card" aria-label="Освоение тем"><div class="card-head"><h2 class="card-title">Освоение тем</h2><span class="card-kicker">MASTERY TRACKER</span></div>' +
       '<ul class="mastery">' + rows + "</ul>" +
@@ -742,6 +805,7 @@
     }
     $("#screen").innerHTML = html;
     if (view === "case" && !briefing && st.phase === "operation") OpsUI.mount();
+    document.querySelectorAll("#screen .growth").forEach((g) => Growth.mount(g, { startAtZero: !reduceMotion() && view === "home" }));
     if (view === "home") {
       const animate = (forceEnter || screenKey(st) !== lastKey) && !reduceMotion();
       drawThreads(animate);
@@ -758,12 +822,15 @@
       forceEnter = false;
       if (scr) scr.classList.add("is-entering");
       setupReveal();
+      if (view === "profile" && !reduceMotion()) document.querySelectorAll("#screen .growth").forEach((g) => { g._full(); setTimeout(() => g._play(), 300); });
       const h = $("#screen-title");
       if (h) h.focus({ preventScroll: true });
       window.scrollTo(0, 0);
       onEnter(st);
     } else {
       if (scr) scr.classList.add("reveal-done"); // перерисовка того же экрана — без повторной анимации
+      document.querySelectorAll("#screen .b-rev").forEach((el) => el.classList.add("is-in"));
+      document.querySelectorAll("#screen .growth").forEach((g) => g._full && g._full());
       if (keep) {
         const el = document.querySelector('[data-focus="' + keep + '"]');
         if (el && !el.disabled) el.focus({ preventScroll: true });
@@ -780,18 +847,30 @@
   let revealObserver = null;
   let onStoryScroll = null;
 
+  // Предмет доски показан: дотягиваем к нему нить, график — проигрываем
+  function onRevealed(el) {
+    const p = el.querySelector(":scope > .pin");
+    if (p) {
+      const name = p.getAttribute("data-pin");
+      document.querySelectorAll('#screen .thread-line[data-to="' + name + '"]').forEach((l) => l.classList.add("is-on"));
+    }
+    const g = el.querySelector(".growth");
+    if (g && g._play && !reduceMotion()) setTimeout(() => g._play(), 350);
+  }
+
   function setupReveal() {
     if (revealObserver) { revealObserver.disconnect(); revealObserver = null; }
     if (onStoryScroll) { window.removeEventListener("scroll", onStoryScroll); window.removeEventListener("resize", onStoryScroll); onStoryScroll = null; }
-    const items = document.querySelectorAll("#screen .reveal, #screen .scene-block");
+    const items = document.querySelectorAll("#screen .reveal, #screen .scene-block, #screen .b-rev");
     if (!items.length) return;
     if (reduceMotion() || !("IntersectionObserver" in window)) {
-      items.forEach((el) => el.classList.add("is-in"));
+      items.forEach((el) => { el.classList.add("is-in"); onRevealed(el); });
     } else {
       revealObserver = new IntersectionObserver((entries) => {
         entries.forEach((en) => {
           if (en.isIntersecting) {
             en.target.classList.add("is-in");
+            onRevealed(en.target);
             revealObserver.unobserve(en.target);
           }
         });
