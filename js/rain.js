@@ -8,13 +8,13 @@
 const Rain = (function () {
   "use strict";
   let canvas = null, ctx = null, mist = null, mctx = null;
-  let drops = [], raf = 0, running = false, shown = false, w = 0, h = 0, dpr = 1, last = 0, spawnAcc = 0;
+  let drops = [], streaks = [], streakAcc = 0, raf = 0, running = false, shown = false, w = 0, h = 0, dpr = 1, last = 0, spawnAcc = 0;
 
   const reduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const TAU = Math.PI * 2;
 
-  function maxDrops() { return Math.round(Math.min(320, (w * h) / 4200)); }
+  function maxDrops() { return Math.round(Math.min(520, (w * h) / 2600)); }
 
   // Неровный контур: радиус по углу с несколькими гармониками
   function shape() {
@@ -114,17 +114,39 @@ const Rain = (function () {
     }
   }
 
+  // Капли, летящие мимо стекла: быстрые косые штрихи; часть всё же бьётся о стекло
+  function spawnStreak() {
+    const speed = rnd(1300, 2100), ang = rnd(0.12, 0.22);
+    streaks.push({ x: rnd(-w * 0.1, w), y: rnd(-120, -10), vx: Math.sin(ang) * speed, vy: Math.cos(ang) * speed,
+      len: rnd(26, 60), a: rnd(0.12, 0.3), hitY: Math.random() < 0.3 ? rnd(h * 0.05, h * 0.95) : Infinity });
+  }
+
   function step(dt) {
-    spawnAcc += dt * (w * h) / 38000;
+    streakAcc += dt * w / 45;
+    while (streakAcc > 1) { streakAcc -= 1; spawnStreak(); }
+    for (const st of streaks) {
+      st.x += st.vx * dt; st.y += st.vy * dt;
+      if (st.y >= st.hitY) {
+        st.dead = true;
+        if (drops.length < maxDrops() * 1.15) {
+          const r = Math.random() < 0.25 ? rnd(3.5, 6) : rnd(1, 3);
+          drops.push(makeDrop(st.x, st.y, r));
+          if (Math.random() < 0.5) drops.push(makeDrop(st.x + rnd(-8, 8), st.y + rnd(-6, 6), rnd(0.5, 1.1)));
+        }
+      }
+    }
+    streaks = streaks.filter((st) => !st.dead && st.y - st.len < h && st.x < w + 80);
+
+    spawnAcc += dt * (w * h) / 20000;
     while (spawnAcc > 1) { spawnAcc -= 1; if (drops.length < maxDrops()) hit(); }
 
     for (const d of drops) {
       d.age += dt;
-      if (!d.slide && d.r > 5 && d.age > 1 && Math.random() < dt * 0.12) d.slide = true;
+      if (!d.slide && d.r > 3.8 && d.age > 0.6 && Math.random() < dt * 0.4) d.slide = true;
       if (!d.slide) continue;
-      d.vy = Math.min(d.vy + 140 * dt, 40 + d.r * 9);
+      d.vy = Math.min(d.vy + 520 * dt, 140 + d.r * 26);
       // по стеклу капля идёт рывками: то задерживается, то срывается
-      if (Math.random() < dt * 1.5) d.vy *= 0.25;
+      if (Math.random() < dt * 0.7) d.vy *= 0.5;
       d.y += d.vy * dt;
       d.wob += dt * 2.2;
       d.x += Math.sin(d.wob) * 4 * dt;
@@ -164,6 +186,16 @@ const Rain = (function () {
       ctx.drawImage(d.img, d.x - s / 2, d.y - s / 2, s, s);
     }
     ctx.globalAlpha = 1;
+    // штрихи пролетающих капель
+    ctx.lineCap = "round";
+    for (const st of streaks) {
+      const k = st.len / Math.hypot(st.vx, st.vy);
+      const g = ctx.createLinearGradient(st.x - st.vx * k, st.y - st.vy * k, st.x, st.y);
+      g.addColorStop(0, "rgba(230, 225, 215, 0)");
+      g.addColorStop(1, "rgba(235, 230, 220, " + st.a + ")");
+      ctx.strokeStyle = g; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(st.x - st.vx * k, st.y - st.vy * k); ctx.lineTo(st.x, st.y); ctx.stroke();
+    }
   }
 
   function frame(t) {
@@ -221,7 +253,7 @@ const Rain = (function () {
     if (shown) return;
     if (!canvas) init();
     shown = true;
-    drops = [];
+    drops = []; streaks = [];
     resize();
     seed(Math.round(maxDrops() * 0.75));
     canvas.classList.add("is-on");
