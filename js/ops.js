@@ -47,7 +47,7 @@ const OpsUI = (function () {
       '<g fill="#0C0A09"><circle cx="9" cy="9" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="9" cy="31" r="2"/><circle cx="31" cy="31" r="2"/></g>' +
       '<rect x="12" y="13" width="16" height="14" rx="5" fill="#2A2521" stroke="#0C0A09" stroke-width="1.5"/>' +
       '<path d="M14 15 H26" stroke="#6E665C" stroke-width="1.4" stroke-linecap="round"/>' +
-      '<circle cx="20" cy="21" r="3" fill="#E8101A"/><circle cx="19.2" cy="20.2" r="0.9" fill="#F5C9C9"/></svg>';
+      '<circle cx="20" cy="21" r="3" fill="#D90019"/><circle cx="19.2" cy="20.2" r="0.9" fill="#F5C9C9"/></svg>';
   }
 
   function tileContent(c) {

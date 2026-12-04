@@ -9,7 +9,7 @@
  */
 const Growth = (function () {
   "use strict";
-  const COLORS = { vars: "#E3CB5B", loops: "#6FA8C9", cond: "#8DBF7F", arrays: "#B98BC4", funcs: "#E8101A" };
+  const COLORS = { vars: "#E3CB5B", loops: "#6FA8C9", cond: "#8DBF7F", arrays: "#B98BC4", funcs: "#D90019" };
   const W = 760, H = 330, X0 = 44, X1 = 620, Y0 = 24, Y1 = 262;
   const MASTERED = 75, WEAK = 40;
   const store = new WeakMap();
