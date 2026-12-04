@@ -608,7 +608,8 @@
     const correct = all.filter((a) => a.correct).length;
     const stats = Analyzer.misconceptionStats(all, BANK);
     const weakest = m.filter((t) => t.status !== "unseen").sort((a, b) => a.mastery - b.mastery)[0];
-    const active = caseActive(engine.getState());
+    const st = engine.getState();
+    const active = caseActive(st);
     const rows = m.map((t) =>
       '<li class="mt-row"><span class="mt-name">' + esc(t.name) + "</span>" +
       '<span class="bar"><span style="width:' + t.mastery + "%;background:" + KnowledgeMap.COLORS[t.status] + '"></span></span>' +
