@@ -163,23 +163,39 @@
 
   // ───────── Экраны ─────────
 
+  // ───────── Главная: доска улик ─────────
+
+  const pin = (name) => '<span class="pin" data-pin="' + name + '" aria-hidden="true"></span>';
+  // Нити между булавками: рисуются по реальным координатам после раскладки
+  const BOARD_LINKS = [["hero", "tower"], ["tower", "n2352"], ["n2352", "map"], ["tower", "door"], ["door", "clip"],
+    ["clip", "sus"], ["door", "sus"], ["sus", "code"], ["code", "nwho"], ["nwho", "map"]];
+
+  function boardItem(cls, r, i, pinName, inner, label) {
+    return '<div class="b-item ' + cls + '" style="--r:' + r + "deg;--i:" + i + '"' + (label ? "" : ' aria-hidden="true"') + ">" +
+      pin(pinName) + inner + "</div>";
+  }
+
   function homeView(st) {
     const active = caseActive(st);
     const hasProfile = profile.attempts.length > 0;
     const mechanics = [
-      ["TRACE SCANNER", "Находит закономерности: одно и то же заблуждение в разных темах, поспешные ответы, сомнения в верной версии."],
-      ["NEURAL PROFILE", "Карта знаний: пять тем как сеть, где видно, что освоено и где слабое звено."],
-      ["ERROR AUTOPSY", "Показывает шаг, на котором рассуждение разошлось с верным, причину и бытовую аналогию."],
-      ["SMART INVESTIGATION", "В повторный раунд попадают только ошибки и новые задания по слабым темам."],
-      ["MASTERY TRACKER", "Освоение темы растёт с верными ответами и откатывается при ошибках — между сессиями тоже."]
+      ["TRACE SCANNER", "ищет повторяющиеся ошибки"],
+      ["NEURAL PROFILE", "карта сильных и слабых тем"],
+      ["ERROR AUTOPSY", "шаг, где свернуло рассуждение"],
+      ["SMART INVESTIGATION", "повтор только ошибок"],
+      ["MASTERY TRACKER", "освоение между сессиями"]
     ];
+    const rot = [-2, 1.5, -1, 2, -1.5];
     return (
-      '<section class="screen home">' +
-      '<div class="hero">' +
-      '<div class="hero-text">' +
+      '<section class="screen home board">' +
+      '<svg class="threads" aria-hidden="true"></svg>' +
+      '<div class="board-grid">' +
+      // Папка дела с главным текстом
+      '<div class="b-item b-hero folder" style="--r:-1deg;--i:0">' + pin("hero") +
+      '<span class="folder-tab">ДЕЛО № ' + Math.max(1, profile.casesOpened + (active ? 0 : 1)) + " · ВОРОНОВ</span>" +
       '<p class="eyebrow">Adaptive learning · алгоритмы · IT FEST 2026</p>' +
       heading('Every mistake<br><span class="grad">tells a story.</span>', "hero-title") +
-      '<p class="lead">Раскрой дело, читая код. Каждая ошибка — ложный след, и NEUROTRACE покажет, где именно свернуло рассуждение.</p>' +
+      '<p class="lead">Раскрой дело, читая код. Каждая ошибка — ложный след.</p>' +
       '<div class="cta-row">' +
       (active
         ? '<button type="button" class="btn btn-primary" data-action="resume" data-focus="resume">Продолжить дело № ' + profile.casesOpened + "</button>" +
@@ -187,25 +203,71 @@
         : '<button type="button" class="btn btn-primary" data-action="new-case" data-focus="new-case">Открыть дело</button>') +
       (hasProfile ? '<button type="button" class="btn btn-ghost" data-action="nav-profile" data-focus="hero-profile">Нейропрофиль</button>' : "") +
       "</div>" +
-      '<p class="micro">10 улик · 5 программ для дрона · 5 подозреваемых · около 20 минут. Прогресс сохраняется в этом браузере.</p>' +
+      '<p class="micro">10 улик · 5 программ для дрона · 5 подозреваемых · ~20 минут</p>' +
+      '<span class="stamp hero-stamp" aria-hidden="true">секретно</span>' +
       "</div>" +
-      '<div class="hero-visual">' + mapCard(hasProfile ? "Твоя карта знаний" : "Карта знаний — пока пустая") + "</div>" +
-      "</div>" +
-      '<section class="mechanics reveal-group" aria-label="Механики">' +
+      // Улики на доске
+      boardItem("b-tower polaroid", 4, 1, "tower", '<div class="photo">' + Art.scene("time") + '</div><span class="caption">башня «Нейрон»</span>') +
+      boardItem("b-n2352 sticky", -5, 2, "n2352", '<span class="hand">23:52<br>кто был<br>в башне?</span>') +
+      '<div class="b-item b-map paper" style="--r:1.5deg;--i:3">' + pin("map") +
+      mapCard(hasProfile ? "Твоя карта знаний" : "Карта знаний — пока пустая") + "</div>" +
+      boardItem("b-door polaroid", -3, 4, "door", '<div class="photo">' + Art.scene("line1") + '</div><span class="caption">заперто изнутри</span>') +
+      boardItem("b-clip clipping", 2, 5, "clip",
+        '<span class="news-name">ВЕСТНИК НЕЙРОПОЛИСА</span><b class="news-head">Тайна башни «Нейрон»</b>' +
+        '<span class="news-lines"><i></i><i></i><i></i><i></i></span>') +
+      boardItem("b-sus paper", -1, 6, "sus",
+        '<span class="sus-title">Подозреваемые</span><span class="sus-row">' +
+        TOPICS.map((t) => '<span class="sus-one">' + Art.portrait(t.id) + "<b>?</b></span>").join("") + "</span>") +
+      boardItem("b-code index-card", 3, 7, "code", '<pre>x = 3\nx = x + 2\n<span class="strike">x == 6</span>  ← ложный след</pre>') +
+      boardItem("b-nwho sticky", 4, 8, "nwho", '<span class="hand">кто запер<br>дверь?</span>') +
+      '<section class="b-mechs" aria-label="Механики">' +
       mechanics.map((m, i) =>
-        '<article class="card mech reveal" style="--i:' + i + '"><span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] +
-        "</h2><p>" + m[1] + "</p></article>").join("") +
+        '<article class="b-item b-mech index-card" style="--r:' + rot[i] + "deg;--i:" + (9 + i) + '">' + pin("m" + i) +
+        '<span class="mech-num">0' + (i + 1) + '</span><h2 class="mech-title">' + m[0] + "</h2><p>" + m[1] + "</p></article>").join("") +
       "</section>" +
-      '<section class="card flow reveal" aria-label="Как проходит расследование"><ol class="flow-list">' +
-      STAGES.map((s, i) => '<li><span class="flow-n">' + (i + 1) + "</span><b>" + s[0] + "</b><span>" + s[1] + "</span></li>").join("") +
-      "</ol></section>" +
-      '<p class="honesty">NEUROTRACE анализирует только наблюдаемое: выбранные варианты, время ответа, смены выбора и подсказки. ' +
-      "Правильность ответа проверяет код по проверенной базе задач — объяснения её не меняют.</p>" +
+      '<p class="b-item b-honesty typed" style="--r:-0.5deg;--i:14">' + pin("hon") +
+      "Анализируются только наблюдаемые ответы. Правильность проверяет код по проверенной базе задач.</p>" +
+      "</div>" +
       "</section>"
     );
   }
 
-  // CASE OPENED: сюжет сценами, каждая появляется при прокрутке; красная нить растёт вниз
+  // Красные нити между булавками доски
+  function drawThreads(animate) {
+    const board = $("#screen .board");
+    if (!board) return;
+    const svgEl = board.querySelector(".threads");
+    const br = { width: board.offsetWidth, height: board.offsetHeight };
+    // Координаты по раскладке (без анимаций), с учётом наклона листа вокруг его центра
+    const pos = {};
+    board.querySelectorAll(".pin").forEach((p) => {
+      const item = p.parentElement;
+      if (!item.offsetParent) return;
+      let ox = 0, oy = 0, el = item;
+      while (el && el !== board) { ox += el.offsetLeft; oy += el.offsetTop; el = el.offsetParent; }
+      const w = item.offsetWidth, h = item.offsetHeight;
+      const dx = p.offsetLeft + p.offsetWidth / 2 - w / 2, dy = p.offsetTop + p.offsetHeight / 2 - h / 2;
+      const r = (parseFloat(item.style.getPropertyValue("--r")) || 0) * Math.PI / 180;
+      pos[p.getAttribute("data-pin")] = [ox + w / 2 + dx * Math.cos(r) - dy * Math.sin(r), oy + h / 2 + dx * Math.sin(r) + dy * Math.cos(r)];
+    });
+    svgEl.setAttribute("viewBox", "0 0 " + Math.round(br.width) + " " + Math.round(br.height));
+    let k = 0;
+    svgEl.innerHTML = BOARD_LINKS.filter((l) => pos[l[0]] && pos[l[1]]).map((l) => {
+      const a = pos[l[0]], b = pos[l[1]];
+      const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + Math.min(60, dist * 0.12);
+      return '<path class="thread-line" pathLength="1" style="--k:' + (k++) + '" d="M' + a[0].toFixed(1) + " " + a[1].toFixed(1) +
+        " Q" + mx.toFixed(1) + " " + my.toFixed(1) + " " + b[0].toFixed(1) + " " + b[1].toFixed(1) + '"/>';
+    }).join("");
+    svgEl.classList.toggle("is-static", !animate);
+  }
+
+  let threadsTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(threadsTimer);
+    threadsTimer = setTimeout(() => drawThreads(false), 120);
+  });
+
   function briefingView() {
     const scenes = Story.SCENES.map((sc, i) => {
       let body = "";
@@ -588,6 +650,12 @@
     }
     $("#screen").innerHTML = html;
     if (view === "case" && !briefing && st.phase === "operation") OpsUI.mount();
+    if (view === "home") {
+      const animate = screenKey(st) !== lastKey && !reduceMotion();
+      drawThreads(animate);
+      // Шрифты и раскладка могут сдвинуть булавки — перерисуем нити без анимации
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (view === "home") drawThreads(animate); });
+    }
     renderStepper(st);
     renderChrome();
 
