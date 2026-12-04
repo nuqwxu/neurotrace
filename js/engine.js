@@ -366,7 +366,12 @@ function createEngine(bank, opts) {
             number: s.round.number,
             label: roundLabel(s.round.type, s.round.number),
             index: s.round.index,
-            total: s.round.queue.length
+            total: s.round.queue.length,
+            // Улики (вопросы) и выезды (программы для дрона) нумеруются отдельно
+            qIndex: s.round.queue.slice(0, s.round.index).filter((id) => !opById[id]).length,
+            qTotal: s.round.queue.filter((id) => !opById[id]).length,
+            opIndex: s.round.queue.slice(0, s.round.index).filter((id) => opById[id]).length,
+            opTotal: s.round.queue.filter((id) => opById[id]).length
           }
         : null,
       question: inQuestion ? publicQuestion(current()) : null,

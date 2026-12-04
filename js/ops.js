@@ -108,7 +108,7 @@ const OpsUI = (function () {
     const loc = ctx.locations[l.topic];
     return (
       '<section class="screen ops">' +
-      ctx.stageTag(1, st.round.label) +
+      ctx.stageTag(1, st.round.label + " · выезд " + (st.round.opIndex + 1) + " из " + st.round.opTotal) +
       '<div class="q-head">' +
       ctx.heading("Выезд на место: " + ctx.esc(l.title)) +
       '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
@@ -201,7 +201,7 @@ const OpsUI = (function () {
   }
 
   function successHTML(message, r) {
-    return '<div class="card op-res is-ok"><h2 class="op-res-title">✓ Улика получена</h2>' +
+    return '<div class="card op-res is-ok"><h2 class="op-res-title">✓ Выезд завершён</h2>' +
       "<p>" + ctx.esc(message) + "</p>" +
       (r ? '<p class="muted">Строк кода: ' + r.lines + " · действий дрона: " + r.actions + "</p>" : "") +
       '<div class="actions"><button type="button" class="btn btn-primary" data-action="proceed" data-focus="op-proceed">Продолжить расследование →</button></div></div>';
@@ -463,7 +463,7 @@ const OpsUI = (function () {
       const run = $("#op-run");
       if (run) { run.classList.remove("btn-primary"); run.classList.add("btn-ghost"); }
       box.innerHTML = successHTML(r.message, r);
-      ctx.announce("Улика получена. " + r.message);
+      ctx.announce("Выезд завершён. " + r.message);
       return;
     }
     const d = r.diagnosis;

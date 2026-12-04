@@ -365,7 +365,7 @@
       '<section class="screen question">' +
       stageTag(isEvidence ? 1 : 4, st.round.label) +
       '<div class="q-head">' +
-      heading("Улика " + (st.round.index + 1) + ' <span class="of">из ' + st.round.total + "</span>") +
+      heading("Улика " + (st.round.qIndex + 1) + ' <span class="of">из ' + st.round.qTotal + "</span>") +
       '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
       '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>" +
