@@ -1,13 +1,14 @@
 /*
- * NEUROTRACE — экран «Полевые операции»: редактор кода, поле с дроном,
- * пошаговое выполнение с анимацией каждого действия.
+ * NEUROTRACE — выезд на место: обязательная операция с кодом внутри дела.
+ * После двух задач темы игрок пишет программу, дрон-криминалист выполняет её
+ * на поле, каждое действие анимируется. Дальше — только после успешного запуска.
  *
- *   OpsUI.init(ctx)   ctx: { profile, persist, esc, adaBlock, heading, rerender, onSolved, announce, misTitle }
- *   OpsUI.view()      HTML экрана
- *   OpsUI.mount()     подключить обработчики после вставки HTML
+ *   OpsUI.init(ctx)   ctx: { esc, adaBlock, heading, stageTag, announce, misTitle,
+ *                            drafts, persist, onRun(ok, misconception), onHint(), onReveal(), operation() }
+ *   OpsUI.view(st)    HTML экрана для engine.getState() в фазе operation
+ *   OpsUI.mount()     подключить редактор после вставки HTML
  *   OpsUI.unmount()   остановить выполнение при уходе с экрана
  *   OpsUI.handle(action, el)  действия кнопок (data-action="op-…")
- *   OpsUI.key()       ключ экрана (для фокуса)
  */
 const OpsUI = (function () {
   "use strict";
@@ -15,55 +16,27 @@ const OpsUI = (function () {
   const SPEEDS = [["медленно", 700], ["нормально", 340], ["быстро", 120], ["мгновенно", 0]];
   const LH = 22;      // высота строки редактора, px
   const PAD = 12;     // внутренний отступ редактора, px
+  const REVEAL_AFTER = 3; // после стольких неудачных запусков можно открыть эталон
 
   let ctx = null;
-  let levelIdx = 0;
+  let current = null; // уровень на экране
   let speed = 1;
   let running = null;
   let escArmed = false;
-  const hintShown = {};
   const randomLayout = {};
 
   const $ = (sel) => document.querySelector(sel);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const level = () => Levels.LIST[levelIdx];
+  const level = () => current;
 
   function init(c) {
     ctx = c;
-    const first = Levels.LIST.findIndex((l) => !ctx.profile.ops[l.id]);
-    levelIdx = first === -1 ? Levels.LIST.length - 1 : first;
     Levels.LIST.forEach((l) => {
       randomLayout[l.id] = JSON.stringify(l.create(Levels.rng(1)).cells) !== JSON.stringify(l.create(Levels.rng(2)).cells);
     });
   }
 
-  function unlocked(i) {
-    return i === 0 || !!ctx.profile.ops[Levels.LIST[i - 1].id];
-  }
-
-  function key() {
-    return "ops:" + levelIdx;
-  }
-
-  function solvedCount() {
-    return Levels.LIST.filter((l) => ctx.profile.ops[l.id]).length;
-  }
-
   // ───────── Разметка ─────────
-
-  function navHTML() {
-    return Levels.LIST.map((l, i) => {
-      const solved = !!ctx.profile.ops[l.id];
-      const open = unlocked(i);
-      const cls = ["op-lv", i === levelIdx ? "is-current" : "", solved ? "is-solved" : "", open ? "" : "is-locked"].join(" ");
-      return '<button type="button" class="' + cls + '" data-action="op-level" data-index="' + i + '"' +
-        (open ? "" : " disabled") + (i === levelIdx ? ' aria-current="true"' : "") +
-        ' aria-label="Операция ' + (i + 1) + ": " + ctx.esc(l.title) + (solved ? ", выполнена" : open ? "" : ", закрыта") + '">' +
-        '<span class="op-lv-icon" aria-hidden="true">' + l.icon + "</span>" +
-        '<span class="op-lv-text"><span class="op-lv-n">ОП-' + (i + 1) + '</span><span class="op-lv-title">' + ctx.esc(l.title) + "</span></span>" +
-        '<span class="op-lv-state" aria-hidden="true">' + (solved ? "✓" : open ? "" : "🔒") + "</span></button>";
-    }).join("");
-  }
 
   function droneSVG() {
     return '<svg viewBox="0 0 40 40" aria-hidden="true">' +
@@ -115,17 +88,24 @@ const OpsUI = (function () {
     return "Участок " + world.w + " на " + world.h + ". Дрон в клетке (" + world.drone.x + ", " + world.drone.y + ").";
   }
 
-  function view() {
-    const l = level();
-    const draft = ctx.profile.opsDrafts[l.id] !== undefined ? ctx.profile.opsDrafts[l.id] : l.starter;
+  function view(st) {
+    const op = st.operation;
+    const l = Levels.byId(op.id);
+    current = l;
+    const draft = ctx.drafts[l.id] !== undefined ? ctx.drafts[l.id] : l.starter;
     const preview = l.create(Levels.rng(1));
-    const n = levelIdx + 1;
+    const pct = Math.round((st.round.index / st.round.total) * 100);
     return (
       '<section class="screen ops">' +
-      '<p class="stage-tag"><span class="stage-dot"></span>FIELD OPS <span class="stage-extra">· полевые операции · выполнено ' + solvedCount() + " из " + Levels.LIST.length + "</span></p>" +
-      ctx.heading("Операция " + n + ": " + ctx.esc(l.title)) +
-      '<nav class="op-levels" id="op-levels" aria-label="Операции">' + navHTML() + "</nav>" +
+      ctx.stageTag(1, st.round.label) +
+      '<div class="q-head">' +
+      ctx.heading("Выезд на место: " + ctx.esc(l.title)) +
+      '<div class="progress" role="progressbar" aria-label="Прогресс раунда" aria-valuemin="0" aria-valuemax="' + st.round.total +
+      '" aria-valuenow="' + st.round.index + '"><span style="width:' + pct + '%"></span></div>' +
+      "</div>" +
       ctx.adaBlock(l.story) +
+      '<div class="chips"><span class="chip chip-topic">Закрепление темы: ' + ctx.esc(op.topicName) + "</span>" +
+      '<span class="chip">Обязательно · пиши код сам</span></div>' +
       '<div class="ops-grid">' +
       '<section class="card ops-code" aria-label="Программа для дрона">' +
       '<div class="op-goal"><span class="card-kicker">ЗАДАНИЕ · ' + ctx.esc(l.place.toUpperCase()) + "</span><p>" + ctx.esc(l.goal) + "</p></div>" +
@@ -145,30 +125,52 @@ const OpsUI = (function () {
       '<label class="op-speed">Скорость <select id="op-speed">' + SPEEDS.map((s, i) =>
         '<option value="' + i + '"' + (i === speed ? " selected" : "") + ">" + s[0] + "</option>").join("") + "</select></label>" +
       "</div>" +
-      '<div id="op-hint-area">' + hintHTML() + "</div>" +
+      '<div id="op-hint-area">' + hintHTML(op) + "</div>" +
       "</section>" +
       '<section class="card ops-field" aria-label="Участок">' +
-      '<div class="card-head"><h2 class="card-title">' + ctx.esc(l.place) + '</h2><span class="card-kicker" id="op-status">ГОТОВ К ВЫЕЗДУ</span></div>' +
+      '<div class="card-head"><h2 class="card-title">' + ctx.esc(l.place) + '</h2><span class="card-kicker" id="op-status">' +
+      (op.solved ? "УЛИКА ПОЛУЧЕНА" : "ДРОН ГОТОВ") + "</span></div>" +
       '<div class="field" id="op-field" style="--w:' + preview.w + ";--h:" + preview.h + '" role="img" aria-label="' + ctx.esc(describe(preview)) + '">' +
       '<div class="tiles" id="op-tiles">' + tilesHTML(preview) + "</div>" +
       '<div class="drone" id="op-drone">' + droneSVG() + "</div>" +
       "</div>" +
       (randomLayout[l.id] ? '<p class="micro">Это пример раскладки — при каждом запуске она другая, поэтому программа должна проверять поле, а не запоминать его.</p>' : "") +
-      '<div class="op-meta"><span id="op-actions">Действий: 0</span><span id="op-line">Строка: —</span></div>' +
+      '<div class="op-meta"><span id="op-actions">Действий: 0</span><span id="op-line">Строка: —</span><span>Запусков: ' + op.runs + "</span></div>" +
       '<div class="console" id="op-console" aria-label="Вывод print"><span class="console-empty">Вывод print появится здесь</span></div>' +
       "</section>" +
       "</div>" +
-      '<div id="op-result" class="op-result" aria-live="polite"></div>' +
+      '<div id="op-result" class="op-result" aria-live="polite">' +
+      (op.solved ? successHTML("Программа сработала — улика получена.", null) : "") + "</div>" +
+      '<p class="micro">Дальше по делу — только после успешного запуска. Решение с первого запуска засчитывается в освоение темы.</p>' +
       "</section>"
     );
   }
 
-  function hintHTML() {
+  function hintHTML(op) {
     const l = level();
-    if (hintShown[l.id]) {
-      return '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">💡</span><p><b>Подсказка.</b> ' + ctx.esc(l.hint) + "</p></div>";
+    let html = "";
+    if (op.hintUsed) {
+      html += '<div class="hint-box" role="note"><span class="hint-icon" aria-hidden="true">💡</span><p><b>Подсказка.</b> ' + ctx.esc(l.hint) + "</p></div>";
+    } else {
+      html += '<button type="button" class="btn btn-ghost btn-sm" data-action="op-hint" id="op-hint">💡 Подсказка</button>';
     }
-    return '<button type="button" class="btn btn-ghost btn-sm" data-action="op-hint" id="op-hint">💡 Подсказка</button>';
+    if (!op.solved && !op.revealed && op.failed >= REVEAL_AFTER) {
+      html += '<p class="micro">Не получается уже ' + op.failed + " раза — можно открыть эталонное решение. Запустить его всё равно нужно самому.</p>" +
+        '<button type="button" class="btn btn-ghost btn-sm" data-action="op-reveal" id="op-reveal">Показать эталонное решение</button>';
+    }
+    return '<div class="op-help">' + html + "</div>";
+  }
+
+  function refreshHint() {
+    const area = $("#op-hint-area");
+    if (area) area.innerHTML = hintHTML(ctx.operation());
+  }
+
+  function successHTML(message, r) {
+    return '<div class="card op-res is-ok"><h2 class="op-res-title">✓ Улика получена</h2>' +
+      "<p>" + ctx.esc(message) + "</p>" +
+      (r ? '<p class="muted">Строк кода: ' + r.lines + " · действий дрона: " + r.actions + "</p>" : "") +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-action="proceed" data-focus="op-proceed">Продолжить расследование →</button></div></div>';
   }
 
   // ───────── Поле ─────────
@@ -249,7 +251,7 @@ const OpsUI = (function () {
   function saveDraft() {
     const ta = editor();
     if (!ta) return;
-    ctx.profile.opsDrafts[level().id] = ta.value;
+    ctx.drafts[level().id] = ta.value;
     ctx.persist();
   }
 
@@ -320,11 +322,12 @@ const OpsUI = (function () {
     if (reset) reset.disabled = on;
     const field = $("#op-field");
     if (field) field.classList.toggle("is-running", on);
-    document.querySelectorAll(".op-lv").forEach((b, i) => { b.disabled = on || !unlocked(i); });
   }
 
   async function runProgram() {
     if (running) return;
+    const op = ctx.operation();
+    if (!op || op.solved) return;
     const l = level();
     const ta = editor();
     if (!ta) return;
@@ -378,15 +381,18 @@ const OpsUI = (function () {
     else markLine(null);
     running = null;
     setRunning(false);
-    setStatus(result.ok ? "ОПЕРАЦИЯ ВЫПОЛНЕНА" : "НУЖНА ДОРАБОТКА");
-    if (result.ok) {
-      ctx.onSolved(l, result, !!hintShown[l.id]);
-      const nav = $("#op-levels");
-      if (nav) nav.innerHTML = navHTML();
-      const tag = document.querySelector(".ops .stage-extra");
-      if (tag) tag.textContent = "· полевые операции · выполнено " + solvedCount() + " из " + Levels.LIST.length;
-    }
+    setStatus(result.ok ? "УЛИКА ПОЛУЧЕНА" : "НУЖНА ДОРАБОТКА");
+    ctx.onRun(result.ok, result.diagnosis ? result.diagnosis.misconception : null);
     showResult(result);
+    refreshHint();
+    if (result.ok) {
+      const ta = editor();
+      if (ta) ta.readOnly = true;
+      const run = $("#op-run");
+      if (run) run.disabled = true;
+      const btn = document.querySelector('[data-focus="op-proceed"]');
+      if (btn) btn.focus({ preventScroll: false });
+    }
   }
 
   function stop() {
@@ -406,22 +412,9 @@ const OpsUI = (function () {
       box.innerHTML = '<div class="card op-res"><h2 class="op-res-title">■ Остановлено</h2><p class="muted">Дрон замер на месте. Поправь код и запусти снова.</p></div>';
       return;
     }
-    const l = level();
     if (r.ok) {
-      const next = Levels.LIST[levelIdx + 1];
-      box.innerHTML =
-        '<div class="card op-res is-ok"><h2 class="op-res-title">✓ Операция выполнена</h2>' +
-        "<p>" + ctx.esc(r.message) + "</p>" +
-        '<p class="muted">Строк кода: ' + r.lines + " · действий дрона: " + r.actions + "</p>" +
-        ctx.adaBlock(next
-          ? "Чисто сработано, детектив. Следующий вызов — " + next.place + "."
-          : "Все полевые операции выполнены. Нейрополис работает на твоём коде.") +
-        '<div class="actions">' +
-        (next
-          ? '<button type="button" class="btn btn-primary" data-action="op-next">Следующая операция →</button>'
-          : '<button type="button" class="btn btn-primary" data-action="nav-profile">Открыть нейропрофиль</button>') +
-        "</div></div>";
-      ctx.announce("Операция выполнена. " + r.message);
+      box.innerHTML = successHTML(r.message, r);
+      ctx.announce("Улика получена. " + r.message);
       return;
     }
     const d = r.diagnosis;
@@ -437,7 +430,6 @@ const OpsUI = (function () {
         : "Дрон выполнил код буквально. Исправь программу и запусти снова.") + "</p>" +
       "</div>";
     ctx.announce((r.compile ? "Ошибка в коде. " : "Операция не удалась. ") + r.message + (d ? " " + d.text : ""));
-    void l;
   }
 
   // ───────── Жизненный цикл ─────────
@@ -457,52 +449,53 @@ const OpsUI = (function () {
     marked = { line: null, error: false };
     updateGutter(null);
     placeDrone(level().create(Levels.rng(1)));
+    if (ctx.operation().solved) {
+      ta.readOnly = true;
+      const run = $("#op-run");
+      if (run) run.disabled = true;
+    }
   }
 
   function unmount() {
     if (running) { running.cancelled = true; running = null; }
   }
 
-  function handle(action, el) {
+  function handle(action) {
     switch (action) {
       case "op-run": runProgram(); break;
       case "op-stop": stop(); break;
       case "op-reset": {
         const ta = editor();
-        if (!ta || running) return;
-        if (ta.value !== level().starter && !window.confirm("Вернуть исходный код операции? Твой текущий код пропадёт.")) return;
+        if (!ta || running || ta.readOnly) return;
+        if (ta.value !== level().starter && !window.confirm("Вернуть исходный код? Твой текущий код пропадёт.")) return;
         ta.value = level().starter;
         onInput();
         drawWorld(level().create(Levels.rng(1)));
         drawConsole([]);
         setMeta(0, null);
         showResult(null);
-        setStatus("ГОТОВ К ВЫЕЗДУ");
+        setStatus("ДРОН ГОТОВ");
         ta.focus();
         break;
       }
-      case "op-hint": {
-        hintShown[level().id] = true;
-        const area = $("#op-hint-area");
-        if (area) area.innerHTML = hintHTML();
+      case "op-hint":
+        ctx.onHint();
+        refreshHint();
         ctx.announce("Подсказка: " + level().hint);
         break;
-      }
-      case "op-level": {
-        const i = Number(el.getAttribute("data-index"));
-        if (running || !unlocked(i) || i === levelIdx) return;
-        levelIdx = i;
-        ctx.rerender();
+      case "op-reveal": {
+        const ta = editor();
+        if (!ta || running) return;
+        ctx.onReveal();
+        ta.value = level().solution;
+        onInput();
+        refreshHint();
+        ctx.announce("Эталонное решение вставлено в редактор. Разбери его и запусти.");
+        ta.focus();
         break;
       }
-      case "op-next":
-        if (levelIdx + 1 < Levels.LIST.length) {
-          levelIdx += 1;
-          ctx.rerender();
-        }
-        break;
     }
   }
 
-  return { init, view, mount, unmount, handle, key, solvedCount };
+  return { init, view, mount, unmount, handle };
 })();

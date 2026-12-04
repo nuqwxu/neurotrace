@@ -1,6 +1,6 @@
 /*
  * Общие сценарии проверки — запускаются в Node (tests/run.js) и в браузере (tests.html).
- * Каждый кейс: run(assert, env), где env = { bank, createEngine, Analyzer }.
+ * Каждый кейс: run(assert, env), где env = { bank, createEngine, Analyzer, Story, PyRun, Levels }.
  */
 const TEST_CASES = (function () {
   // Часы, которые двигает тест: время ответа измеряется детерминированно.
@@ -73,7 +73,7 @@ const TEST_CASES = (function () {
       }
     },
     {
-      name: "Сбор улик: 10 задач, по 2 на тему, темы чередуются, правильный ответ не раскрывается",
+      name: "Сбор улик: 10 задач, по 2 на тему подряд, правильный ответ не раскрывается",
       run(assert, env) {
         const e = newEngine(env);
         assert.strictEqual(e.getState().phase, "idle");
@@ -86,7 +86,54 @@ const TEST_CASES = (function () {
         assert.strictEqual(st.question.correct, undefined, "correct скрыт");
         assert.strictEqual(st.question.diagnoses, undefined, "диагнозы скрыты");
         const seen = playRound(env, e, []);
-        assert.deepStrictEqual(seen, ["v1", "l1", "c1", "a1", "f1", "v2", "l2", "c2", "a2", "f2"]);
+        assert.deepStrictEqual(seen, ["v1", "v2", "l1", "l2", "c1", "c2", "a1", "a2", "f1", "f2"]);
+      }
+    },
+    {
+      name: "Операции обязательны: после двух задач темы — программа; без успешного запуска дальше нельзя",
+      run(assert, env) {
+        const ops = env.Levels.LIST.map((l) => ({ id: l.id, topic: l.topic }));
+        const e = env.createEngine(env.bank, { now: () => 0, ops });
+        e.start();
+        const order = [];
+        let guard = 100;
+        while (guard-- && (e.getState().phase === "question" || e.getState().phase === "operation")) {
+          const st = e.getState();
+          if (st.phase === "question") {
+            const q = byId(env.bank, st.question.id);
+            order.push(q.id);
+            e.select(q.id === "v1" ? wrongIndex(q) : q.correct);
+            e.confirm();
+            continue;
+          }
+          order.push(st.operation.id);
+          assert.strictEqual(st.question, null);
+          e.proceed();
+          assert.strictEqual(e.getState().operation.id, st.operation.id, "без решения дальше нельзя");
+          if (st.operation.id === "op_loops") {
+            e.opRun({ ok: false, misconception: "off_by_one" });
+            e.opRun({ ok: false, misconception: "loop_once" });
+          }
+          e.opRun({ ok: true });
+          e.proceed();
+        }
+        assert.deepStrictEqual(order, ["v1", "v2", "op_vars", "l1", "l2", "op_loops", "c1", "c2", "op_cond",
+          "a1", "a2", "op_arrays", "f1", "f2", "op_funcs"]);
+        const st = e.getState();
+        assert.strictEqual(st.phase, "analysis");
+        // Счёт раунда — только по викторине; операции отдельно
+        assert.deepStrictEqual([st.lastRound.correct, st.lastRound.total], [9, 10]);
+        assert.deepStrictEqual(st.lastRound.ops.map((o) => o.firstTry), [true, false, true, true, true]);
+        const loopOp = st.attempts.find((a) => a.qid === "op_loops");
+        assert.strictEqual(loopOp.kind, "op");
+        assert.strictEqual(loopOp.misconception, "off_by_one", "первый диагноз");
+        assert.strictEqual(loopOp.runs, 3);
+        const rush = env.Analyzer.scan(st.attempts, env.bank).find((p) => p.kind === "rush");
+        assert.ok(!rush || rush.evidence.indexOf("op_loops") === -1, "запуски программы не считаются поспешными ответами");
+        // В повторное расследование операции не попадают
+        skipAutopsy(e);
+        assert.strictEqual(e.getState().phase, "question");
+        assert.deepStrictEqual(playRound(env, e, []), ["v1", "v3"]);
       }
     },
     {
@@ -251,7 +298,7 @@ const TEST_CASES = (function () {
       }
     },
     {
-      name: "Сюжет: системы города не выдают правильность до анализа; ошибка → «сбой», исправление → «восстановлена»",
+      name: "Сюжет: доска подозреваемых не выдаёт правильность до анализа; ошибка → версия не сходится, исправление → проверена; финал называет убийцу",
       run(assert, env) {
         const S = env.Story;
         const e = newEngine(env);
@@ -270,7 +317,9 @@ const TEST_CASES = (function () {
         playRound(env, e, []);
         assert.strictEqual(S.restoredCount(e.getState(), env.bank), 5);
         e.proceed();
-        assert.ok(S.finale(e.getState(), env.bank).indexOf("1 заблуждение") !== -1);
+        const fin = S.finale(e.getState(), env.bank);
+        assert.ok(fin.indexOf("1 ложную версию") !== -1, fin);
+        assert.ok(fin.indexOf(S.KILLER) !== -1, "финал называет убийцу");
       }
     },
     {
@@ -310,7 +359,8 @@ const TEST_CASES = (function () {
       name: "Полевые операции: эталонные решения проходят при любой раскладке, стартовый код — нет",
       run(assert, env) {
         const L = env.Levels;
-        assert.strictEqual(L.LIST.length, 6);
+        assert.strictEqual(L.LIST.length, 5);
+        assert.deepStrictEqual(L.LIST.map((l) => l.topic), env.bank.TOPICS.map((t) => t.id), "по одной операции на тему");
         L.LIST.forEach((level) => {
           for (let seed = 1; seed <= 25; seed++) {
             const r = L.runAll(level, level.solution, L.rng(seed));
@@ -330,18 +380,18 @@ const TEST_CASES = (function () {
           assert.ok(!r.ok, id + " должен провалиться");
           return r.diagnosis && r.diagnosis.misconception;
         };
-        assert.strictEqual(mis("op3", "for i in range(7):\n    move(RIGHT)\n    ring()"), "off_by_one");
-        assert.strictEqual(mis("op3", "for i in range(8):\n    move(RIGHT)\nring()"), "loop_once");
-        assert.strictEqual(mis("op2", "n = read()\ncode = n * 2\nfor i in range(4):\n    move(RIGHT)\nunlock(code)"), "step_order");
-        assert.strictEqual(mis("op4", "for i in range(8):\n    fix()\n    if i < 7:\n        move(RIGHT)"), "else_both");
-        assert.strictEqual(mis("op6", "def row():\n    for i in range(5):\n        fix()\n        move(RIGHT)\nrow()"), "off_by_one");
+        assert.strictEqual(mis("op_loops", "for i in range(7):\n    move(RIGHT)\n    ring()"), "off_by_one");
+        assert.strictEqual(mis("op_loops", "for i in range(8):\n    move(RIGHT)\nring()"), "loop_once");
+        assert.strictEqual(mis("op_vars", "n = read()\ncode = n * 2\nfor i in range(4):\n    move(RIGHT)\nunlock(code)"), "step_order");
+        assert.strictEqual(mis("op_cond", "for i in range(8):\n    fix()\n    if i < 7:\n        move(RIGHT)"), "else_both");
+        assert.strictEqual(mis("op_funcs", "def row():\n    for i in range(5):\n        fix()\n        move(RIGHT)\nrow()"), "off_by_one");
         // Захардкоженный код ломается на другой раскладке
-        const hard = "boxes = shelf()\nfor i in range(" + L.runAll(lv("op5"), lv("op5").solution, L.rng(1)).world.flags.best + "):\n    move(RIGHT)\ncollect()";
-        const results = [1, 2, 3, 4, 5, 6].map((sd) => L.runAll(lv("op5"), hard, L.rng(sd)).ok);
+        const hard = "boxes = shelf()\nfor i in range(" + L.runAll(lv("op_arrays"), lv("op_arrays").solution, L.rng(1)).world.flags.best + "):\n    move(RIGHT)\ncollect()";
+        const results = [1, 2, 3, 4, 5, 6].map((sd) => L.runAll(lv("op_arrays"), hard, L.rng(sd)).ok);
         assert.ok(results.indexOf(false) !== -1, "жёстко заданный индекс не проходит все раскладки");
         // Условие уровня 3: не больше 5 строк
         const long = Array.from({ length: 8 }, () => "move(RIGHT)\nring()").join("\n");
-        const r = L.runAll(lv("op3"), long, L.rng(1));
+        const r = L.runAll(lv("op_loops"), long, L.rng(1));
         assert.ok(!r.ok && r.message.indexOf("не больше 5") !== -1);
       }
     },
@@ -361,7 +411,7 @@ const TEST_CASES = (function () {
         assert.strictEqual(b.selected, 2);
         assert.strictEqual(b.attempts.length, 1);
         // Битое сохранение игнорируется
-        const e3 = env.createEngine(env.bank, { saved: { v: 1, phase: "question", round: { queue: ["zz"] } } });
+        const e3 = env.createEngine(env.bank, { saved: { v: 2, phase: "question", round: { queue: ["zz"] } } });
         assert.strictEqual(e3.getState().phase, "idle");
       }
     }

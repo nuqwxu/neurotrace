@@ -626,6 +626,13 @@ code { font-family: var(--mono); }
 .op-diag { padding: 10px 12px; border-radius: 10px; background: rgba(207, 127, 110, 0.07); border: 1px solid rgba(207, 127, 110, 0.3); }
 .op-diag p { margin: 4px 0 0 !important; }
 
+.op-sum { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
+.op-sum li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--card-2); }
+.op-sum li.ok span:last-child { color: var(--success); }
+.op-sum li.warn span:last-child { color: #D9B37A; }
+.op-help { display: grid; gap: 8px; justify-items: start; }
+.c-role { display: block; font-size: 0.8rem; color: var(--muted); }
+
 /* ───────── Анализ ───────── */
 
 .scanner { display: grid; gap: 18px; }

@@ -1,7 +1,13 @@
 /*
  * NEUROTRACE — движок расследования (без DOM, браузер + Node).
  *
- * Фазы:  idle → question → analysis → autopsy → question (повтор) → … → closed
+ * Фазы:  idle → question ⇄ operation → analysis → autopsy → question (повтор) → … → closed
+ *
+ * «Сбор улик» идёт по темам: две задачи темы, затем обязательная операция —
+ * программа для дрона, закрепляющая тему (если в opts.ops есть операция для темы).
+ *   opRun({ ok, misconception })  записать запуск программы в текущей операции
+ *   opReveal()                    показать эталонное решение (как подсказка)
+ *   proceed() в фазе operation    дальше — только после успешного запуска
  *
  *   start()        открыть новое дело: раунд «Сбор улик» (2 задачи на тему)
  *   select(i)      выбрать вариант (меняет выбор, считает смены)
@@ -28,6 +34,9 @@ function createEngine(bank, opts) {
   const TOPICS = bank.TOPICS;
   const now = opts.now || (() => Date.now());
   const PER_TOPIC = opts.perTopic || 2;
+  const OPS = opts.ops || [];       // [{ id, topic }] — операции с кодом, по одной на тему
+  const opById = {};
+  OPS.forEach((o) => { opById[o.id] = o; });
 
   const byId = {};
   QUESTIONS.forEach((q) => { byId[q.id] = q; });
@@ -41,7 +50,7 @@ function createEngine(bank, opts) {
 
   function blank() {
     return {
-      v: 1,
+      v: 2,
       phase: "idle",
       caseNumber: 0,
       round: null,      // { type, number, queue:[id], fresh:[id], index }
@@ -53,7 +62,9 @@ function createEngine(bank, opts) {
       attempts: [],     // все ответы этого дела
       rounds: [],       // итоги завершённых раундов
       seen: [],         // задачи, уже выданные в этом деле
-      autopsyIndex: 0
+      autopsyIndex: 0,
+      op: null          // ход текущей операции: { runs, failed, misconception, solved, hintUsed, revealed }
+
     };
   }
 
@@ -67,6 +78,11 @@ function createEngine(bank, opts) {
   }
 
   function resetAnswer() {
+    const id = s.round ? s.round.queue[s.round.index] : null;
+    s.op = id && opById[id]
+      ? { runs: 0, failed: 0, misconception: null, solved: false, hintUsed: false, revealed: false }
+      : null;
+    if (s.round) s.phase = s.op ? "operation" : "question";
     s.selected = null;
     s.changes = 0;
     s.sawCorrect = false;
@@ -77,7 +93,6 @@ function createEngine(bank, opts) {
   function startRound(type, number, queue, fresh) {
     s.round = { type, number, queue, fresh: fresh || [], index: 0 };
     queue.forEach((id) => { if (s.seen.indexOf(id) === -1) s.seen.push(id); });
-    s.phase = "question";
     s.autopsyIndex = 0;
     resetAnswer();
   }
@@ -86,12 +101,12 @@ function createEngine(bank, opts) {
     const caseNumber = s.caseNumber + 1;
     s = blank();
     s.caseNumber = caseNumber;
-    // Чередуем темы: v1, l1, c1, a1, f1, v2, l2, …
-    const perTopic = TOPICS.map((t) => topicQuestions(t.id).slice(0, PER_TOPIC));
+    // По темам: v1, v2, операция по переменным, l1, l2, операция по циклам, …
     const queue = [];
-    for (let k = 0; k < PER_TOPIC; k++) {
-      perTopic.forEach((list) => { if (list[k]) queue.push(list[k].id); });
-    }
+    TOPICS.forEach((t) => {
+      topicQuestions(t.id).slice(0, PER_TOPIC).forEach((q) => queue.push(q.id));
+      OPS.filter((o) => o.topic === t.id).forEach((o) => queue.push(o.id));
+    });
     startRound("evidence", 0, queue, []);
   }
 
@@ -109,8 +124,51 @@ function createEngine(bank, opts) {
   }
 
   function useHint() {
+    if (s.phase === "operation") { s.op.hintUsed = true; return; }
     if (s.phase !== "question") return;
     s.hintUsed = true;
+  }
+
+  function opRun(res) {
+    if (s.phase !== "operation" || s.op.solved) return;
+    s.op.runs += 1;
+    if (res && res.ok) s.op.solved = true;
+    else {
+      s.op.failed += 1;
+      if (!s.op.misconception && res && res.misconception) s.op.misconception = res.misconception;
+    }
+  }
+
+  function opReveal() {
+    if (s.phase !== "operation") return;
+    s.op.revealed = true;
+    s.op.hintUsed = true;
+  }
+
+  function finishOperation() {
+    const id = s.round.queue[s.round.index];
+    const o = s.op;
+    // Засчитывается как верно, если программа сработала с первого запуска и без эталона
+    const correct = o.failed === 0 && !o.revealed;
+    s.attempts.push({
+      qid: id,
+      topic: opById[id].topic,
+      kind: "op",
+      chosen: null,
+      correct,
+      misconception: correct ? null : o.misconception,
+      round: s.round.number,
+      roundType: s.round.type,
+      fresh: false,
+      timeMs: Math.max(0, now() - s.shownAt),
+      changes: 0,
+      sawCorrect: false,
+      hintUsed: o.hintUsed,
+      runs: o.runs,
+      failedRuns: o.failed,
+      revealed: o.revealed
+    });
+    advance();
   }
 
   function lastRound() {
@@ -136,25 +194,33 @@ function createEngine(bank, opts) {
       sawCorrect: s.sawCorrect && !correct, // выбирал верный, но сменил
       hintUsed: s.hintUsed
     });
+    advance();
+  }
 
+  function advance() {
     if (s.round.index + 1 < s.round.queue.length) {
       s.round.index += 1;
       resetAnswer();
       return;
     }
 
-    // Раунд окончен
+    // Раунд окончен. Счёт и повторы — только по задачам викторины;
+    // операции идут отдельной строкой.
     const roundAttempts = s.attempts.filter((a) => a.round === s.round.number);
-    const wrong = roundAttempts.filter((a) => !a.correct).map((a) => a.qid);
+    const quiz = roundAttempts.filter((a) => a.kind !== "op");
+    const ops = roundAttempts.filter((a) => a.kind === "op");
+    const wrong = quiz.filter((a) => !a.correct).map((a) => a.qid);
     s.rounds.push({
       type: s.round.type,
       number: s.round.number,
       label: roundLabel(s.round.type, s.round.number),
-      correct: roundAttempts.length - wrong.length,
-      total: roundAttempts.length,
-      wrong
+      correct: quiz.length - wrong.length,
+      total: quiz.length,
+      wrong,
+      ops: ops.map((a) => ({ id: a.qid, topic: a.topic, firstTry: a.correct, runs: a.runs, revealed: a.revealed }))
     });
     s.selected = null;
+    s.op = null;
     s.phase = "analysis";
   }
 
@@ -186,6 +252,10 @@ function createEngine(bank, opts) {
   }
 
   function proceed() {
+    if (s.phase === "operation") {
+      if (s.op.solved) finishOperation();
+      return;
+    }
     if (s.phase === "analysis") {
       const r = lastRound();
       if (r.wrong.length > 0) {
@@ -220,7 +290,8 @@ function createEngine(bank, opts) {
       options: q.options.slice(),
       hint: s.hintUsed ? q.hint : null,
       isFresh: s.round.fresh.indexOf(q.id) !== -1,
-      isRepeat: repeated
+      isRepeat: repeated,
+      firstOfTopic: s.round.index === 0 || topicOf(s.round.queue[s.round.index - 1]) !== q.topic
     };
   }
 
@@ -248,6 +319,17 @@ function createEngine(bank, opts) {
     };
   }
 
+  function topicOf(id) {
+    return byId[id] ? byId[id].topic : opById[id] ? opById[id].topic : null;
+  }
+
+  function publicOperation() {
+    const id = s.round.queue[s.round.index];
+    return Object.assign({ id, topic: opById[id].topic, topicName: topicName[opById[id].topic] }, s.op);
+  }
+
+  const copyRound = (x) => Object.assign({}, x, { wrong: x.wrong.slice(), ops: (x.ops || []).map((o) => Object.assign({}, o)) });
+
   function getState() {
     const inQuestion = s.phase === "question";
     const r = lastRound();
@@ -265,16 +347,17 @@ function createEngine(bank, opts) {
           }
         : null,
       question: inQuestion ? publicQuestion(current()) : null,
+      operation: s.phase === "operation" ? publicOperation() : null,
       selected: inQuestion ? s.selected : null,
       hintUsed: inQuestion ? s.hintUsed : false,
-      lastRound: r ? Object.assign({}, r, { wrong: r.wrong.slice() }) : null,
+      lastRound: r ? copyRound(r) : null,
       autopsy: s.phase === "autopsy"
         ? Object.assign({ index: s.autopsyIndex, total: r.wrong.length }, autopsyItem())
         : null,
       nextPlan: plan
         ? { repeat: plan.queue.length - plan.fresh.length, fresh: plan.fresh.length, total: plan.queue.length }
         : null,
-      rounds: s.rounds.map((x) => Object.assign({}, x, { wrong: x.wrong.slice() })),
+      rounds: s.rounds.map(copyRound),
       attempts: s.attempts.map((a) => Object.assign({}, a))
     };
   }
@@ -284,20 +367,21 @@ function createEngine(bank, opts) {
   }
 
   function importState(saved) {
-    if (!saved || saved.v !== 1 || typeof saved.phase !== "string") return false;
+    if (!saved || saved.v !== 2 || typeof saved.phase !== "string") return false;
     // Проверяем, что все задачи из сохранения есть в базе.
     const ids = []
       .concat(saved.round ? saved.round.queue : [])
       .concat(saved.seen || []);
-    if (ids.some((id) => !byId[id])) return false;
+    if (ids.some((id) => !byId[id] && !opById[id])) return false;
+    if (saved.phase === "operation" && !saved.op) return false;
     s = JSON.parse(JSON.stringify(saved));
-    if (s.phase === "question") s.shownAt = now();
+    if (s.phase === "question" || s.phase === "operation") s.shownAt = now();
     return true;
   }
 
   if (opts.saved) importState(opts.saved);
 
-  return { start, select, useHint, confirm, proceed, getState, exportState, importState };
+  return { start, select, useHint, opRun, opReveal, confirm, proceed, getState, exportState, importState };
 }
 
 if (typeof module !== "undefined" && module.exports) {

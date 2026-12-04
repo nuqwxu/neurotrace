@@ -163,7 +163,7 @@ const Analyzer = (function () {
     }
 
     // 4. Поспешность: неверные ответы быстрее порога
-    const rushed = wrong.filter((a) => a.timeMs < RUSH_MS);
+    const rushed = wrong.filter((a) => a.kind !== "op" && a.timeMs < RUSH_MS); // скорость важна только для выбора варианта
     if (rushed.length >= 2) {
       patterns.push({
         kind: "rush",

@@ -19,7 +19,7 @@ const Store = (function () {
   }
 
   function emptyProfile() {
-    return { attempts: [], casesOpened: 0, casesClosed: 0, ops: {}, opsDrafts: {} };
+    return { attempts: [], casesOpened: 0, casesClosed: 0, opsDrafts: {} };
   }
 
   function normalizeProfile(p) {
@@ -28,8 +28,7 @@ const Store = (function () {
       attempts: p.attempts.slice(-MAX_ATTEMPTS),
       casesOpened: Number(p.casesOpened) || 0,
       casesClosed: Number(p.casesClosed) || 0,
-      ops: p.ops && typeof p.ops === "object" ? p.ops : {},           // пройденные операции
-      opsDrafts: p.opsDrafts && typeof p.opsDrafts === "object" ? p.opsDrafts : {} // черновики кода
+      opsDrafts: p.opsDrafts && typeof p.opsDrafts === "object" ? p.opsDrafts : {} // черновики кода операций
     };
   }
 
