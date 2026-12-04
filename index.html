@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEUROTRACE — Дело о сломанном алгоритме</title>
+  <meta name="description" content="NEUROTRACE — детективный тренажёр по алгоритмам: восстанови алгоритм сломанного робота-звонаря по трём уликам — переменные, циклы, условия.">
+  <meta name="theme-color" content="#0B0F17">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NEUROTRACE — Дело о сломанном алгоритме">
+  <meta property="og:description" content="Детективный тренажёр по алгоритмам: улики, диагноз ошибок и следственные эксперименты.">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:image" content="favicon.svg">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к расследованию</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">🔍</span>
+        <div>
+          <p class="brand-name">NEUROTRACE</p>
+          <p class="brand-sub">Дело о сломанном алгоритме</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost" data-action="restart">Новое дело</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main id="main" class="stage">
+      <div id="screen"></div>
+    </main>
+
+    <aside class="sidebar" aria-label="Материалы расследования">
+      <section class="panel" aria-labelledby="journal-title">
+        <h2 id="journal-title" class="panel-title">Журнал расследования</h2>
+        <ol id="journal" class="journal"></ol>
+      </section>
+      <section class="panel" aria-labelledby="board-title">
+        <h2 id="board-title" class="panel-title">Досье</h2>
+        <ul id="board" class="board"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="footer">
+    <p>NEUROTRACE v1.0 · команда Carpe Diem · <span id="build"></span> · <a href="tests.html">тесты</a></p>
+  </footer>
+
+  <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <noscript><p class="noscript">Для расследования нужен включённый JavaScript.</p></noscript>
+
+  <script src="js/data.js"></script>
+  <script src="js/trainer.js"></script>
+  <script src="js/visuals.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
