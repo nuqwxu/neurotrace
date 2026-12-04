@@ -2066,7 +2066,7 @@ html[lang="en"] .op-res.is-ok .op-res-title::after { content: "clue"; }
 .b-hero.folder { background-color: #161210; }
 .b-hero .folder-tab { background: #161210; }
 
-/* Логотип: знак { ● } — код и место преступления, красная точка-улика + строчный вордмарк */
+/* Логотип: знак { 🔍 } — код и расследование, красная лупа внутри скобок + строчный вордмарк */
 .logo { font: 800 1.2rem/1 var(--font); letter-spacing: -0.03em; gap: 9px; }
 .logo-word { color: var(--text); }
 .logo-word span { color: var(--accent); }
