@@ -1642,3 +1642,78 @@ code, pre, .code-input, .vz-code, .index-card pre { font-variant-ligatures: none
   .suspects { grid-template-columns: 1fr 1fr; gap: 18px 14px; }
   .suspect .portrait { width: 100%; max-width: 150px; }
 }
+
+
+/* ═════════ Папка с досье: анимация открытия дела ═════════ */
+.dossier { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+/* Затемнение — отдельным слоем, чтобы сама папка не просвечивала, пока фон проявляется */
+.dossier::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(20, 17, 14, 0.82), rgba(5, 4, 3, 0.96));
+  animation: dsBg 0.25s ease both;
+}
+.dossier.is-out::before { animation: dsBgOut 0.5s ease forwards; }
+@keyframes dsBg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dsBgOut { to { opacity: 0; } }
+.ds-stage { position: relative; perspective: 1600px; width: min(380px, 42vw); animation: dsDrop 0.35s cubic-bezier(.2,.7,.2,1) both; }
+@media (max-width: 760px) { .ds-stage { width: min(300px, 46vw); } }
+.ds-folder {
+  --kraft: #6B5638;
+  position: relative; aspect-ratio: 3 / 4; transform-style: preserve-3d;
+  animation: dsShift 0.75s cubic-bezier(.5,0,.2,1) 0.35s both;
+}
+.is-out .ds-folder { animation: dsZoom 0.5s cubic-bezier(.5,0,.7,.4) forwards; }
+@keyframes dsDrop { 0% { opacity: 0; transform: translateY(40px) scale(0.9) rotate(-3deg); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+/* Пока обложка открывается, папка сдвигается вправо — разворот оказывается по центру */
+@keyframes dsShift { from { transform: none; } to { transform: translateX(50%); } }
+@keyframes dsZoom { from { transform: translateX(50%); opacity: 1; } to { transform: translateX(50%) translateZ(500px) scale(1.4); opacity: 0; } }
+
+/* Правая страница: досье внутри */
+.ds-inside {
+  position: absolute; inset: 0; z-index: 0; padding: 22px 18px 16px; display: grid; gap: 12px; align-content: start;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 14%), #D9CFBC; color: #1A1714;
+  border-radius: 2px 6px 6px 2px; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+}
+.ds-inside::before { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0.12 0'/></filter><rect width='160' height='160' filter='url(%23p)'/></svg>"); pointer-events: none; }
+.ds-photo { width: 70%; justify-self: end; padding: 5px 5px 14px; background: #EEE6D6; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); transform: rotate(3deg); }
+.ds-photo .art { display: block; border-radius: 0; box-shadow: none; }
+.ds-photo .art .d, .ds-photo .art .f { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; }
+.ds-clip { position: absolute; top: 10px; right: 34%; width: 12px; height: 34px; border: 2px solid #8C8A84; border-radius: 6px; z-index: 2; }
+.ds-lines { margin: 0; display: grid; gap: 5px; font: 600 clamp(0.6rem, 1.5vw, 0.78rem) var(--mono); }
+.ds-lines div { display: flex; gap: 8px; border-bottom: 1px solid rgba(26, 23, 20, 0.25); padding-bottom: 3px; opacity: 0; animation: dsType 0.25s ease both; animation-delay: calc(0.75s + var(--l) * 0.07s); }
+.ds-lines dt { color: #6B6152; text-transform: uppercase; letter-spacing: 0.08em; min-width: 42%; }
+.ds-lines dd { margin: 0; color: #1A1714; }
+.ds-bars { display: grid; gap: 6px; margin-top: 4px; }
+.ds-bars i { height: 6px; background: #1A1714; opacity: 0.85; }
+.ds-bars i:nth-child(2) { width: 72%; } .ds-bars i:nth-child(3) { width: 48%; }
+@keyframes dsType { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+
+/* Обложка: открывается влево вокруг корешка */
+.ds-cover {
+  position: absolute; inset: 0; z-index: 1; transform-origin: left center; transform-style: preserve-3d;
+  animation: dsOpen 0.75s cubic-bezier(.55,0,.25,1) 0.35s both;
+}
+/* Ровно на 90° лицевая сторона сменяется внутренней — без опоры на backface-visibility */
+@keyframes dsOpen { 0% { transform: rotateY(0deg); animation-timing-function: cubic-bezier(.55,0,1,1); } 45% { transform: rotateY(-90deg); animation-timing-function: cubic-bezier(0,0,.25,1); } 100% { transform: rotateY(-178deg); } }
+@keyframes dsFront { 0%, 44.9% { opacity: 1; } 45%, 100% { opacity: 0; } }
+@keyframes dsInner { 0%, 44.9% { opacity: 0; } 45%, 100% { opacity: 1; } }
+.ds-front, .ds-back { position: absolute; inset: 0; border-radius: 2px 6px 6px 2px; }
+.ds-front { animation: dsFront 0.75s linear 0.35s both; }
+.ds-back { animation: dsInner 0.75s linear 0.35s both; }
+.ds-front {
+  display: grid; align-content: center; justify-items: center; gap: 8px; padding: 20px;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='k'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/><feColorMatrix values='0 0 0 0 0.15  0 0 0 0 0.1  0 0 0 0 0.05  0 0 0 0.28 0'/></filter><rect width='160' height='160' filter='url(%23k)'/></svg>"),
+    linear-gradient(160deg, #7A6442, #5A4630);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 30px 60px rgba(0, 0, 0, 0.6);
+  color: #1A1510;
+}
+.ds-tab { position: absolute; top: -22px; right: 18px; padding: 5px 12px; background: #6E5A3C; border-radius: 6px 6px 0 0; font: 700 0.62rem var(--mono); letter-spacing: 0.14em; color: #241C12; }
+.ds-title { font: 700 clamp(1.4rem, 3.4vw, 2rem) var(--serif); color: #1A1510; }
+.ds-sub { font: 600 0.62rem var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: #2E2418; }
+.ds-stamp { margin-top: 10px; padding: 3px 12px; border: 2px solid #B42525; color: #B42525; font: 700 0.78rem var(--mono); letter-spacing: 0.2em; text-transform: uppercase; transform: rotate(-8deg); opacity: 0.9; }
+.ds-string { position: absolute; right: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: #2E2418; box-shadow: 0 0 0 3px #4A3A26; }
+.ds-back { transform: rotateY(180deg); background: linear-gradient(270deg, rgba(0, 0, 0, 0.4), transparent 20%), #4E3E2A; }
+.ds-pocket { position: absolute; left: 10%; right: 10%; bottom: 8%; height: 34%; background: #5C4A32; clip-path: polygon(0 18%, 50% 0, 100% 18%, 100% 100%, 0 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08); }
+body.has-dossier { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .dossier { display: none; } }

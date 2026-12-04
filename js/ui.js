@@ -944,9 +944,62 @@
     if (before !== "closed" && engine.getState().phase === "closed") profile.casesClosed += 1;
   }
 
+  // ───────── Папка с досье: анимация открытия дела ─────────
+  // Папка опускается, обложка раскрывается в 3D, камера въезжает в страницу.
+  // Действие выполняется, когда обложка открыта, — под папкой уже нужный экран.
+  let dossierBusy = false;
+  function dossier(caseNo, status, then) {
+    if (reduceMotion() || dossierBusy) { then(); return; }
+    dossierBusy = true;
+    const lines = [
+      ["Дело", "№ " + caseNo],
+      ["Объект", "проф. И. Воронов"],
+      ["Место", "башня «Нейрон», 23:52"],
+      ["Подозреваемых", "5"],
+      ["Статус", status]
+    ];
+    const el = document.createElement("div");
+    el.className = "dossier";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML =
+      '<div class="ds-stage"><div class="ds-folder">' +
+      '<div class="ds-inside">' +
+      '<span class="ds-clip"></span>' +
+      '<div class="ds-photo">' + Art.scene("line0") + "</div>" +
+      '<dl class="ds-lines">' + lines.map((l, i) => '<div style="--l:' + i + '"><dt>' + l[0] + "</dt><dd>" + esc(l[1]) + "</dd></div>").join("") + "</dl>" +
+      '<span class="ds-bars"><i></i><i></i><i></i></span>' +
+      "</div>" +
+      '<div class="ds-cover">' +
+      '<div class="ds-front"><span class="ds-tab">ДЕЛО № ' + caseNo + " · ВОРОНОВ</span>" +
+      '<span class="ds-title">Дело № ' + caseNo + '</span><span class="ds-sub">Нейрополис · отдел расследований</span>' +
+      '<span class="ds-stamp">секретно</span><span class="ds-string"></span></div>' +
+      '<div class="ds-back"><span class="ds-pocket"></span></div>' +
+      "</div></div></div>";
+    document.body.appendChild(el);
+    document.body.classList.add("has-dossier");
+    let done = false, acted = false;
+    const doAct = () => { if (!acted) { acted = true; then(); } };
+    const finish = () => {
+      if (done) return;
+      done = true;
+      doAct();
+      el.remove();
+      document.body.classList.remove("has-dossier");
+      dossierBusy = false;
+    };
+    // Нажатие — пропустить
+    el.addEventListener("click", finish);
+    setTimeout(() => { if (!done) { doAct(); el.classList.add("is-out"); } }, 1150);
+    setTimeout(finish, 1650);
+  }
+
   function openNewCase() {
     if (caseActive(engine.getState()) &&
         !window.confirm("Текущее дело не завершено. Открыть новое? Уже данные ответы останутся в нейропрофиле.")) return;
+    dossier(profile.casesOpened + 1, "открыто", startNewCase);
+  }
+
+  function startNewCase() {
     act(() => {
       profile.casesOpened += 1;
       engine.start();
@@ -968,7 +1021,7 @@
         act(() => { view = caseActive(engine.getState()) || briefing ? "case" : "home"; });
         break;
       case "nav-profile": act(() => { view = "profile"; }); break;
-      case "resume": act(() => { view = "case"; }); break;
+      case "resume": dossier(profile.casesOpened, "в работе", () => act(() => { view = "case"; })); break;
       case "new-case": openNewCase(); break;
       case "begin": act(() => { briefing = false; }); break;
       case "story-next": scrollToScene(document.querySelector('.scene-block[data-scene="1"]')); break;
