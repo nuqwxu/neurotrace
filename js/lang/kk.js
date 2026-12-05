@@ -787,7 +787,7 @@ I18N.add("kk", {
  "<p class=\"empty\">Пока нет данных — открой первое дело.</p>": "<p class=\"empty\">Әзірге дерек жоқ — алғашқы істі аш.</p>",
  "<button type=\"button\" class=\"btn btn-primary\" data-action=\"new-case\" data-focus=\"pf-go\">Открыть дело</button>": "<button type=\"button\" class=\"btn btn-primary\" data-action=\"new-case\" data-focus=\"pf-go\">Істі ашу</button>",
  "<button type=\"button\" class=\"btn btn-danger\" data-action=\"reset-profile\" data-focus=\"reset\">Сбросить профиль</button>": "<button type=\"button\" class=\"btn btn-danger\" data-action=\"reset-profile\" data-focus=\"reset\">Профильді тазарту</button>",
- "<p class=\"honesty\">Данные хранятся только в этом браузере (LocalStorage) и никуда не отправляются.</p>": "<p class=\"honesty\">Деректер тек осы браузерде (LocalStorage) сақталады және ешқайда жіберілмейді.</p>",
+ "<p class=\"honesty\">Данные хранятся только в этой вкладке браузера и никуда не отправляются. Новое открытие ссылки начинается с чистого профиля.</p>": "<p class=\"honesty\">Деректер тек осы браузер қойындысында сақталады және ешқайда жіберілмейді. Сілтемені қайта ашқанда профиль таза басталады.</p>",
  "ИИ-разбор подключён": "ЖИ-талдау қосулы",
  "ИИ: локальная база": "ЖИ: жергілікті база",
  "Серверная функция ИИ не подключена — разборы берутся из проверенной базы": "ЖИ серверлік функциясы қосылмаған — талдаулар тексерілген базадан алынады",

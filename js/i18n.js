@@ -20,9 +20,10 @@ const I18N = (function () {
   const forced = typeof window !== "undefined" && window.NT_FORCE_LANG;
   if (forced) lang = forced;
   else try {
-    const saved = typeof window !== "undefined" && window.localStorage && window.localStorage.getItem(KEY);
+    const saved = typeof window !== "undefined" && window.sessionStorage && window.sessionStorage.getItem(KEY);
     if (saved && LANGS.some((l) => l.id === saved)) lang = saved;
   } catch (e) { /* без хранилища — русский */ }
+  try { if (typeof window !== "undefined" && window.localStorage) window.localStorage.removeItem(KEY); } catch (e) { /* старая копия выбора языка */ }
 
   function fill(s, vars) {
     return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m)) : s;
@@ -71,7 +72,7 @@ const I18N = (function () {
   function set(l) {
     if (!LANGS.some((x) => x.id === l)) return;
     lang = l;
-    try { localStorage.setItem(KEY, l); } catch (e) { /* ignore */ }
+    try { sessionStorage.setItem(KEY, l); } catch (e) { /* ignore */ }
     if (typeof document !== "undefined") document.documentElement.lang = LANGS.find((x) => x.id === l).html;
   }
 

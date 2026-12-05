@@ -820,7 +820,7 @@
       (active ? resumeButton(st, "pf-go") : L('<button type="button" class="btn btn-primary" data-action="new-case" data-focus="pf-go">Открыть дело</button>')) +
       (all.length ? L('<button type="button" class="btn btn-danger" data-action="reset-profile" data-focus="reset">Сбросить профиль</button>') : "") +
       "</div>" +
-      L('<p class="honesty">Данные хранятся только в этом браузере (LocalStorage) и никуда не отправляются.</p>') +
+      L('<p class="honesty">Данные хранятся только в этой вкладке браузера и никуда не отправляются. Новое открытие ссылки начинается с чистого профиля.</p>') +
       "</section>"
     );
   }
@@ -862,7 +862,7 @@
     }
   }
 
-  // Смена языка: сохраняем выбор и перезагружаем страницу — дело и профиль хранятся в браузере
+  // Смена языка: сохраняем выбор и перезагружаем страницу — дело и профиль хранятся во вкладке (sessionStorage)
   document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest(".lang-btn");
     if (!b || b.classList.contains("is-active")) return;

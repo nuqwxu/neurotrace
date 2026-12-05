@@ -1,7 +1,9 @@
 /*
- * NEUROTRACE — LocalStorage.
+ * NEUROTRACE — хранение в sessionStorage.
  * Хранится: текущее дело (состояние движка) и нейропрофиль (история ответов по всем делам).
- * Если LocalStorage недоступен (приватный режим, запрет браузера) — приложение работает в памяти.
+ * sessionStorage живёт, пока открыта вкладка: перезагрузка и смена языка дело не сбрасывают,
+ * а каждое новое открытие ссылки начинается с чистого профиля.
+ * Если хранилище недоступно (приватный режим, запрет браузера) — приложение работает в памяти.
  */
 const Store = (function () {
   "use strict";
@@ -9,9 +11,12 @@ const Store = (function () {
   const KEY = "neurotrace.v2";
   const MAX_ATTEMPTS = 400;
 
+  // Раньше профиль жил в localStorage и переживал закрытие вкладки — убираем старую копию
+  try { window.localStorage.removeItem(KEY); } catch (e) { /* нет доступа */ }
+
   function read() {
     try {
-      const raw = window.localStorage.getItem(KEY);
+      const raw = window.sessionStorage.getItem(KEY);
       return raw ? JSON.parse(raw) : {};
     } catch (e) {
       return {};
@@ -40,7 +45,7 @@ const Store = (function () {
   function save(session, profile) {
     try {
       profile.attempts = profile.attempts.slice(-MAX_ATTEMPTS);
-      window.localStorage.setItem(KEY, JSON.stringify({ session, profile }));
+      window.sessionStorage.setItem(KEY, JSON.stringify({ session, profile }));
       return true;
     } catch (e) {
       return false;
@@ -48,7 +53,7 @@ const Store = (function () {
   }
 
   function clear() {
-    try { window.localStorage.removeItem(KEY); } catch (e) { /* нет доступа */ }
+    try { window.sessionStorage.removeItem(KEY); } catch (e) { /* нет доступа */ }
   }
 
   return { load, save, clear, emptyProfile };

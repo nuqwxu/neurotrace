@@ -787,7 +787,7 @@ I18N.add("en", {
  "<p class=\"empty\">Пока нет данных — открой первое дело.</p>": "<p class=\"empty\">No data yet — open your first case.</p>",
  "<button type=\"button\" class=\"btn btn-primary\" data-action=\"new-case\" data-focus=\"pf-go\">Открыть дело</button>": "<button type=\"button\" class=\"btn btn-primary\" data-action=\"new-case\" data-focus=\"pf-go\">Open the case</button>",
  "<button type=\"button\" class=\"btn btn-danger\" data-action=\"reset-profile\" data-focus=\"reset\">Сбросить профиль</button>": "<button type=\"button\" class=\"btn btn-danger\" data-action=\"reset-profile\" data-focus=\"reset\">Reset profile</button>",
- "<p class=\"honesty\">Данные хранятся только в этом браузере (LocalStorage) и никуда не отправляются.</p>": "<p class=\"honesty\">Data is stored only in this browser (LocalStorage) and is never sent anywhere.</p>",
+ "<p class=\"honesty\">Данные хранятся только в этой вкладке браузера и никуда не отправляются. Новое открытие ссылки начинается с чистого профиля.</p>": "<p class=\"honesty\">Data is stored only in this browser tab and is never sent anywhere. Opening the link again starts with a clean profile.</p>",
  "ИИ-разбор подключён": "AI autopsy connected",
  "ИИ: локальная база": "AI: local bank",
  "Серверная функция ИИ не подключена — разборы берутся из проверенной базы": "The AI server function is not connected — autopsies come from the verified bank",
