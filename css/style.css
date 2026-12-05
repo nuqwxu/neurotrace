@@ -986,6 +986,10 @@ code { font-family: var(--mono); }
 .is-entering .stamp { animation: stampIn 0.5s ease-out 4.3s both; }
 .is-entering .final-motive { animation: fadeUp 0.6s ease 4.7s both; }
 .is-entering .closed .city, .is-entering.closed > .city, .is-entering.closed > .grid-2, .is-entering.closed > .actions { animation: fadeUp 0.6s ease 5s both; }
+/* Экспресс-дело: раскрывать убийцу не нужно — итоги и кнопки появляются сразу, без 5-секундной паузы */
+.is-entering.express-closed > .grid-2 { animation: fadeUp 0.35s ease 0.05s both; }
+.is-entering.express-closed > .actions { animation: fadeUp 0.35s ease 0.1s both; }
+.is-entering.express-result .op-sum li { animation: fadeUp 0.35s ease 0.05s both; }
 
 /* ───────── Иллюстрации ───────── */
 
