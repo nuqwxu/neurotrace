@@ -1169,11 +1169,13 @@
   // Папка опускается, обложка раскрывается в 3D, камера въезжает в страницу.
   // Действие выполняется, когда обложка открыта, — под папкой уже нужный экран.
   let dossierBusy = false;
+  // caseNo === null — экспресс-дело: на папке «Экспресс-дело» вместо номера
   function dossier(caseNo, status, then) {
     if (reduceMotion() || dossierBusy) { then(); return; }
     dossierBusy = true;
+    const express = caseNo === null;
     const lines = [
-      [L("Дело"), "№ " + caseNo],
+      [L("Дело"), express ? L("экспресс-дело") + " · " + L("3 вопроса") : "№ " + caseNo],
       [L("Объект"), L("проф. И. Воронов")],
       [L("Место"), L("башня «Нейрон», 23:52")],
       [L("Подозреваемых"), "5"],
@@ -1191,8 +1193,8 @@
       '<span class="ds-bars"><i></i><i></i><i></i></span>' +
       "</div>" +
       '<div class="ds-cover">' +
-      '<div class="ds-front"><span class="ds-tab">' + L("ДЕЛО № {n} · ВОРОНОВ", { n: caseNo }) + "</span>" +
-      '<span class="ds-title">' + L("Дело № {n}", { n: caseNo }) + '</span><span class="ds-sub">' + L("Нейрополис · отдел расследований") + "</span>" +
+      '<div class="ds-front"><span class="ds-tab">' + (express ? L("ЭКСПРЕСС · ВОРОНОВ") : L("ДЕЛО № {n} · ВОРОНОВ", { n: caseNo })) + "</span>" +
+      '<span class="ds-title">' + (express ? L("Экспресс-дело") : L("Дело № {n}", { n: caseNo })) + '</span><span class="ds-sub">' + L("Нейрополис · отдел расследований") + "</span>" +
       L('<span class="ds-stamp">секретно</span><span class="ds-string"></span></div>') +
       '<div class="ds-back"><span class="ds-pocket"></span></div>' +
       "</div></div></div>";
@@ -1223,13 +1225,13 @@
   function openExpress() {
     if (caseActive(engine.getState()) &&
         !window.confirm(L("Текущее дело не завершено. Открыть экспресс-дело? Уже данные ответы останутся в нейропрофиле."))) return;
-    act(() => {
+    dossier(null, L("открыто"), () => act(() => {
       engine.start({ express: true });
       briefing = true;
       view = "case";
       forceEnter = true;
       feedback = null;
-    });
+    }));
   }
 
   function startNewCase() {
@@ -1281,7 +1283,7 @@
         act(() => { view = caseActive(engine.getState()) || briefing ? "case" : "home"; });
         break;
       case "nav-profile": act(() => { view = "profile"; }); break;
-      case "resume": dossier(profile.casesOpened, L("в работе"), () => act(() => { view = "case"; })); break;
+      case "resume": dossier(engine.getState().mode === "express" ? null : profile.casesOpened, L("в работе"), () => act(() => { view = "case"; })); break;
       case "new-case": openNewCase(); break;
       case "express": openExpress(); break;
       case "begin": act(() => { briefing = false; }); break;

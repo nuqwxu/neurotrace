@@ -833,6 +833,7 @@ I18N.add("en", {
 /* Экспресс-дело */
 I18N.add("en", {
  "Экспресс-дело": "Express case",
+ "ЭКСПРЕСС · ВОРОНОВ": "EXPRESS · VORONOV",
  "экспресс-дело": "express case",
  "3 вопроса": "3 questions",
  "Повтор № {n}": "Retry #{n}",
