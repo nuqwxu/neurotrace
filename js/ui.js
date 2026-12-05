@@ -858,7 +858,10 @@
     if (sw) {
       sw.innerHTML = I18N.LANGS.map((l) =>
         '<button type="button" class="lang-btn' + (l.id === I18N.get() ? " is-active" : "") + '" data-lang="' + l.id +
-        '" lang="' + l.html + '" aria-pressed="' + (l.id === I18N.get()) + '" title="' + l.name + '">' + l.label + "</button>").join("");
+        '" lang="' + l.html + '" aria-pressed="' + (l.id === I18N.get()) + '" title="' + l.name + '">' + l.label + "</button>").join("") +
+        // На телефоне вместо трёх кнопок — компактный список (CSS показывает одно из двух)
+        '<select class="lang-select" aria-label="Язык · Тіл · Language">' + I18N.LANGS.map((l) =>
+          '<option value="' + l.id + '" lang="' + l.html + '"' + (l.id === I18N.get() ? " selected" : "") + ">" + l.label + "</option>").join("") + "</select>";
     }
   }
 
@@ -870,19 +873,16 @@
     document.body.classList.add("is-switching");
     setTimeout(() => location.reload(), 180);
   });
+  document.addEventListener("change", (e) => {
+    if (!e.target.classList || !e.target.classList.contains("lang-select") || e.target.value === I18N.get()) return;
+    I18N.set(e.target.value);
+    document.body.classList.add("is-switching");
+    setTimeout(() => location.reload(), 180);
+  });
 
   function renderChrome() {
     $("#nav-case").classList.toggle("is-active", view === "case");
     $("#nav-profile").classList.toggle("is-active", view === "profile");
-    const chip = $("#ai-chip");
-    if (AI.isConnected()) {
-      chip.textContent = L("ИИ-разбор подключён");
-      chip.className = "ai-chip is-on";
-    } else {
-      chip.textContent = L("ИИ: локальная база");
-      chip.className = "ai-chip";
-      chip.title = L("Серверная функция ИИ не подключена — разборы берутся из проверенной базы");
-    }
   }
 
   // Тот же экран в другом состоянии (код сработал, сканирование закончилось) — без перехода
